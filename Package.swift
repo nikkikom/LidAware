@@ -5,7 +5,7 @@ import Foundation
 let package = Package(
     name: "LidAware",
     defaultLocalization: "en",
-    platforms: [.macOS("26.0")],
+    platforms: [.macOS("27.0")],
     products: [.executable(name: "LidAware", targets: ["LidAware"]),
                .executable(name: "LidAwareHelper", targets: ["LidAwareHelper"])],
     targets: [

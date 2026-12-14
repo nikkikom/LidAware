@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 export CLANG_MODULE_CACHE_PATH="$PWD/.build/module-cache"
-swiftc -D RECOVERY_TEST -target arm64-apple-macos26.0 Sources/LidAwareCore/*.swift Tests/LidAwareCoreTests/PipeRecoveryFixture.swift Tests/RecoveryProcess/main.swift \
+swiftc -D RECOVERY_TEST -target arm64-apple-macos27.0 Sources/LidAwareCore/*.swift Tests/LidAwareCoreTests/PipeRecoveryFixture.swift Tests/RecoveryProcess/main.swift \
     -module-cache-path "$CLANG_MODULE_CACHE_PATH" -o "$WORK/recovery-test"
 for mode in quit handover crash crash-during-write crash-before-write both-die; do
     export LIDAWARE_RECOVERY_TEST_DIR="$WORK/$mode"

@@ -2,7 +2,7 @@
 
 ## Local signing
 
-Local releases require macOS 26+, Xcode 26+, Apple Silicon, a Developer ID Application certificate
+Local releases require macOS 27+, Xcode 27+, Apple Silicon, a Developer ID Application certificate
 with its private key in Keychain and access to Apple's notary service. GitHub is optional.
 The script selects the sole valid Developer ID Application identity and infers the Team ID.
 If there are multiple identities, set SIGN_IDENTITY to the exact name or SHA-1 fingerprint.
@@ -34,7 +34,7 @@ Local builds have no GitHub attestation and are never published automatically.
 GitHub hosts the source and runs static checks on Linux. Native builds use the
 committed LidAware.xcodeproj and shared LidAware scheme. The project includes
 the app, embedded command-line helper, static core library and unit tests.
-It uses Apple Silicon, macOS 26+ and automatic signing for the development team.
+It uses Apple Silicon, macOS 27+ and automatic signing for the development team.
 
 In Xcode 27, open LidAware.xcodeproj and choose Integrate → Manage Workflows.
 The Default workflow runs on changes to main and can also be started manually.
@@ -47,7 +47,7 @@ The shared manifest identifies the cloud product. Apple stores workflow settings
 and repository permissions outside Git. If reconnecting, follow
 [Apple’s GitHub connection steps](https://developer.apple.com/documentation/xcode/connecting-xcode-cloud-to-github)
 and grant access only to nikkikom/LidAware. Select an Apple silicon Mac with
-macOS 26 or later and compatible Xcode 26 or later.
+macOS 27 or later and compatible Xcode 27 or later.
 
 The post-clone hook checks the toolchain, strings and simulated crash recovery.
 The post-build hook validates the archive structure and deployment targets.
@@ -67,3 +67,23 @@ metadata and entitlements. It signs both binaries with local Developer ID,
 submits the app to Apple, staples the ticket and checks Gatekeeper. The final
 ZIP and SHA-256 stay in the printed .build/ci-sign.* directory. Nothing is
 published automatically. The local --app and --dmg modes still build from source.
+
+## Publish a GitHub release
+
+Before building, bump CFBundleShortVersionString and CFBundleVersion in Info.plist,
+commit the change and push main. Wait for the Xcode Cloud checks on that commit.
+Use a clean checkout at the exact commit and a new version tag. Download its
+archive and run the signing command above. Set ZIP to the path printed after
+"Notarized archive". Review the release notes before running this command.
+
+```bash
+version=$(plutil -extract CFBundleShortVersionString raw Info.plist)
+commit=$(git rev-parse HEAD)
+gh release create "v$version" "$ZIP" "$ZIP.sha256" \
+  --repo nikkikom/LidAware --target "$commit" --title "LidAware $version" \
+  --notes "Requires macOS 27 or later and Apple Silicon. Signed and notarized."
+```
+
+This publishes immediately and creates the tag if missing. For a locally built
+DMG, run ./release.sh --dmg and substitute LidAware.dmg and LidAware.dmg.sha256
+for the two ZIP paths. Use --draft to review the release on GitHub before publishing.
