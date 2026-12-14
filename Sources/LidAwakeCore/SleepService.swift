@@ -190,6 +190,11 @@ final class ServiceResponse {
     }
 }
 
+public extension SMAppService.Status {
+    // macOS 27 can report notFound for a valid bundle with no background item record.
+    var needsRegistration: Bool { self == .notRegistered || self == .notFound }
+}
+
 public final class ServiceClient: SleepControlling {
     private let service = SMAppService.daemon(plistName: ServiceIdentity.label + ".plist")
     private var connection: NSXPCConnection?
@@ -215,13 +220,36 @@ public final class ServiceClient: SleepControlling {
             throw ControlError.message("Move LidAwake to /Applications and reopen it before enabling the system service.")
         }
         _ = try ServiceIdentity.requirement(for: ServiceIdentity.label)
-        if service.status == .notRegistered { try service.register() }
-        if needsApproval {
+        let result = try Self.registerIfNeeded(status: { service.status }, register: { try service.register() })
+        if result == .requiresApproval {
             DispatchQueue.main.async { SMAppService.openSystemSettingsLoginItems() }
             throw ControlError.message("Approve LidAwake in System Settings → General → Login Items & Extensions.")
         }
-        guard enabled else { throw ControlError.message("The bundled LidAwakeHelper service is unavailable.") }
+        guard result == .enabled else {
+            throw ControlError.message("LidAwakeHelper registration returned status \(result.rawValue). Check Login Items & Extensions and retry setup.")
+        }
         _ = try request(.status)
+    }
+
+    static func registerIfNeeded(status: () -> SMAppService.Status,
+                                 register: () throws -> Void) throws -> SMAppService.Status {
+        var current = status()
+        guard current.needsRegistration else { return current }
+        do { try register() }
+        catch {
+            current = status()
+            if current == .enabled || current == .requiresApproval { return current }
+            let failure = error as NSError
+            throw ControlError.message("LidAwakeHelper: \(failure.localizedDescription) (\(failure.domain) \(failure.code), status \(current.rawValue))")
+        }
+        // Give the background item database time to publish the record. Never register twice.
+        current = status()
+        for _ in 0..<10 {
+            guard current.needsRegistration else { break }
+            Thread.sleep(forTimeInterval: 0.1)
+            current = status()
+        }
+        return current
     }
 
     private func request(_ op: SleepOperation) throws -> Int {

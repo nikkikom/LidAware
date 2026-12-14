@@ -1,7 +1,30 @@
 import XCTest
+import ServiceManagement
 @testable import LidAwakeCore
 
 final class ServiceTests: XCTestCase {
+    func testFirstRegistrationWithMissingRecordOrUnregisteredService() throws {
+        for initial in [SMAppService.Status.notFound, .notRegistered] {
+            var states = [initial, initial, .requiresApproval]
+            var calls = 0
+            let result = try ServiceClient.registerIfNeeded(status: { states.removeFirst() }, register: { calls += 1 })
+            XCTAssertEqual(result, .requiresApproval)
+            XCTAssertEqual(calls, 1)
+        }
+    }
+
+    func testExistingServiceDoesNotRegisterAgain() throws {
+        for initial in [SMAppService.Status.enabled, .requiresApproval] {
+            XCTAssertEqual(try ServiceClient.registerIfNeeded(status: { initial }, register: { XCTFail() }), initial)
+        }
+    }
+
+    func testRegistrationFailurePreservesSystemDiagnostic() {
+        XCTAssertThrowsError(try ServiceClient.registerIfNeeded(status: { .notFound }, register: {
+            throw NSError(domain: "RegistrationTest", code: 42)
+        })) { XCTAssertTrue($0.localizedDescription.contains("RegistrationTest 42")) }
+    }
+
     func testBootAndDisconnectRetryBeforeHandover() throws {
         let power = FakePower(), journal = MemoryJournal()
         power.awake = true

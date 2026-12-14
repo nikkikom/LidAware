@@ -913,22 +913,7 @@
         }
       }
     },
-    "Sleep service missing. Reinstall LidAwake in Applications.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sleep service missing. Reinstall LidAwake in Applications."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Служба не найдена. Переустановите LidAwake в папку «Программы»."
-          }
-        }
-      }
-    },
+
     "Sleep policy paused. Enable the system service.": {
       "localizations": {
         "en": {

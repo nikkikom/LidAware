@@ -135,7 +135,6 @@ private final class AppRuntime {
         } else if SleepAvailability.warningNeeded(policy: controller.policy, status: sleep.status) {
             switch sleep.status {
             case .requiresApproval: result.unavailable = L("Approve LidAwake in Login Items & Extensions.")
-            case .notFound: result.unavailable = L("Sleep service missing. Reinstall LidAwake in Applications.")
             default: result.unavailable = L("Sleep policy paused. Enable the system service.")
             }
         }
@@ -501,7 +500,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 }
                 if toggle {
                     if login.status == .enabled { try login.unregister() }
-                    else if login.status == .notRegistered { try login.register() }
+                    else if login.status.needsRegistration { try login.register() }
                 }
                 if login.status == .requiresApproval {
                     if toggle { DispatchQueue.main.async { SMAppService.openSystemSettingsLoginItems() } }

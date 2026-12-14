@@ -143,7 +143,7 @@ public final class LegacyLogin {
         guard try present() else { return }
         try remove()
         do {
-            if status() == .notRegistered { try register() }
+            if status().needsRegistration { try register() }
             guard status() == .enabled || status() == .requiresApproval else {
                 throw ControlError.message("Launch at Login is unavailable")
             }
