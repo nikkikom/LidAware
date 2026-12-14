@@ -36,20 +36,22 @@ committed LidAware.xcodeproj and shared LidAware scheme. The project includes
 the app, embedded command-line helper, static core library and unit tests.
 It uses Apple Silicon, macOS 26+ and automatic signing for the development team.
 
-1. In Xcode, open LidAware.xcodeproj, choose LidAware and use Product → Xcode Cloud →
-   Create Workflow. Select the macOS app with bundle ID io.github.nikkikom.lidaware.
-   Choose or create the matching App Store Connect record. No App Store release is required.
-2. Follow [Apple’s GitHub connection steps](https://developer.apple.com/documentation/xcode/connecting-xcode-cloud-to-github).
-   Grant access only to nikkikom/LidAware. The Apple team and repository permissions
-   are configured outside of Git.
-3. Configure a main branch change trigger. Select macOS 26 or later, compatible
-   Xcode 26 or later, and a Mac with Apple silicon. Add Test on macOS and Archive
-   for macOS using the shared scheme. Disable distribution and store uploads.
-   Use a separate test-only workflow for reviewed PRs if desired.
-4. Save, run the workflow, and inspect both actions in Xcode or App Store Connect.
-   The post-clone hook checks the toolchain, strings and simulated crash recovery.
-   The post-build hook validates the archive structure and deployment targets.
-   No Apple credentials or signing keys belong in the repository or CI scripts.
+In Xcode 27, open LidAware.xcodeproj and choose Integrate → Manage Workflows.
+The Default workflow runs on changes to main and can also be started manually.
+It cancels superseded builds. The required macOS actions are Build, Test and
+Archive with the LidAware scheme. Keep Distribution Preparation set to None.
+The App Store Connect record uses io.github.nikkikom.lidaware. The separate
+Internal TestFlight Build workflow is disabled.
+
+The shared manifest identifies the cloud product. Apple stores workflow settings
+and repository permissions outside Git. If reconnecting, follow
+[Apple’s GitHub connection steps](https://developer.apple.com/documentation/xcode/connecting-xcode-cloud-to-github)
+and grant access only to nikkikom/LidAware. Select an Apple silicon Mac with
+macOS 26 or later and compatible Xcode 26 or later.
+
+The post-clone hook checks the toolchain, strings and simulated crash recovery.
+The post-build hook validates the archive structure and deployment targets.
+No Apple credentials or signing keys belong in the repository or CI scripts.
 
 ## Direct distribution from a cloud archive
 
