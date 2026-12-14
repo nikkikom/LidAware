@@ -29,6 +29,9 @@ jobs:
               for path in pathlib.Path('.').glob(name):
                   plistlib.loads(path.read_bytes())
           json.loads(pathlib.Path('Localization/Localizable.xcstrings').read_text())
+          manifest = json.loads(pathlib.Path('LidAware.xcodeproj/xcshareddata/xcodecloud/manifest.json').read_text())
+          if not any(target['name'] == 'LidAware' for target in manifest['targets']):
+              raise SystemExit('Missing LidAware target in Xcode Cloud manifest')
           PY
       - name: Check Xcode Cloud entry points
         run: |
