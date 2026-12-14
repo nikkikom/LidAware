@@ -29,7 +29,29 @@ signature and Gatekeeper assessment. Submission reports and rejection logs go un
 See [Apple’s notarization workflow](https://developer.apple.com/documentation/security/customizing-the-notarization-workflow).
 Local builds have no GitHub attestation and are never published automatically.
 
-## GitHub
+## GitHub CI and local notarization
+
+Pushes, PRs and manual checks run without Apple credentials. Linux checks shell
+syntax and metadata. The GitHub-hosted arm64 xcode-27 runner checks localization,
+runs tests, and archives the verified ad-hoc app for 14 days. The CI ZIP is for
+inspection. The helper requires Developer ID signatures to accept XPC requests.
+
+To sign a reviewed main build without giving GitHub your private keys, use a
+clean checkout at the exact commit, sign in with gh and run the following command.
+Replace 123456 with the numeric ID at the end of the successful push run URL.
+
+    CI_RUN_ID=123456 ./release.sh --ci-app
+
+The script checks the workflow, event, repository, branch, commit and result.
+It checks the artifact digest from GitHub and the nested ZIP checksum, extracts
+only expected bundle files, verifies metadata and signs the existing binaries
+without running them. It submits the app to Apple, attaches the ticket and checks
+Gatekeeper. The final ZIP and checksum stay under .build/ci-sign.* on your Mac.
+Review the commit and workflow before signing. These checks rely on GitHub and
+its runner for build integrity. They cannot establish reproducibility.
+
+## Optional cloud signing
+
 
 Protect version tags and restrict the release environment to approved tags and maintainers.
 Set its SIGN_IDENTITY variable and supply the following environment secrets.
@@ -48,17 +70,3 @@ Before publication, download the draft assets into a fresh directory. Check the 
 using the actual owner and full tag commit. Check the displayed signing identity, install
 from the quarantined download on a separate Mac, test both languages and Automation consent,
 and confirm the location and ownership of the installed app. Publish only after review.
-
-## Choosing a GitHub Actions runner
-
-Shell, plist and localization checks run separately on macos-latest.
-Native jobs check the architecture, OS and selected SDK before running tests.
-A missing macOS 27 arm64 toolchain fails the job and blocks release.
-
-Set repository variable MACOS_27_RUNNER to a compatible runner label for protected
-pushes and MACOS_27_RELEASE_RUNNER for protected release tags. Both default to
-macos-latest. Pull requests and unprotected pushes always use GitHub-hosted
-macos-latest. Until that image supports the target, run the full suite locally
-and expect the native PR job to fail. Use only disposable, isolated, trusted
-runners for signing. The release job configures a temporary signing keychain.
-Keep it separate from PR workloads and personal Keychains.

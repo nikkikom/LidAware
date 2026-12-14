@@ -9,7 +9,7 @@ VOLNAME="LidAware"
 STAGING="dmg-staging"
 
 usage() {
-    echo "Usage: ./release.sh [--setup | --check | --sign-only | --app | --dmg]"
+    echo "Usage: ./release.sh [--setup | --check | --sign-only | --app | --ci-app | --dmg]"
     echo "Default: build, sign and submit a DMG to Apple. --app submits a zipped app instead."
     echo "--setup stores validated credentials in Keychain. --check checks access without uploading."
     echo "--sign-only builds a signed app without submitting it."
@@ -17,7 +17,7 @@ usage() {
 mode="${1:---dmg}"
 if [ "$#" -gt 1 ]; then usage >&2; exit 2; fi
 case "$mode" in
-    --setup|--check|--sign-only|--app|--dmg) ;;
+    --setup|--check|--sign-only|--app|--ci-app|--dmg) ;;
     --help|-h) usage; exit 0 ;;
     *) usage >&2; exit 2 ;;
 esac
@@ -77,7 +77,25 @@ notarize() {
     codesign --verify --strict "$target"
 }
 
-./scripts/build-app.sh native
+if [ "$mode" = --ci-app ]; then
+    root="$PWD"
+    sha=$(git rev-parse HEAD)
+    test -z "$(git status --porcelain)" || { echo "Use a clean checkout of the reviewed commit." >&2; exit 1; }
+    mkdir -p .build
+    workdir=$(mktemp -d "$root/.build/ci-sign.XXXXXXXX")
+    cd "$workdir"
+    "$root/scripts/fetch-ci-app.sh" "$CI_RUN_ID" "$sha"
+    cmp "$root/Info.plist" "$APP/Contents/Info.plist"
+    cmp "$root/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
+    cmp "$root/scripts/io.github.nikkikom.lidaware.helper.plist" "$APP/Contents/Library/LaunchDaemons/io.github.nikkikom.lidaware.helper.plist"
+    mkdir scripts
+    cp "$root/scripts/check-build.sh" "$root/scripts/LidAware.entitlements" scripts/
+    cp "$root/Info.plist" .
+    ./scripts/check-build.sh native
+    echo "Signing verified GitHub build in $workdir"
+else
+    ./scripts/build-app.sh native
+fi
 test "$(lipo -archs "$APP/Contents/MacOS/LidAware")" = arm64
 codesign --force --options runtime --identifier io.github.nikkikom.lidaware.helper --timestamp --sign "$SIGN_IDENTITY" "$APP/Contents/MacOS/LidAwareHelper"
 codesign --force --options runtime --entitlements scripts/LidAware.entitlements --timestamp --sign "$SIGN_IDENTITY" "$APP"
@@ -92,12 +110,18 @@ done
 
 
 if [ "$mode" = --sign-only ]; then exit 0; fi
-if [ "$mode" = --app ]; then
+if [ "$mode" = --app ] || [ "$mode" = --ci-app ]; then
     work=$(mktemp -d)
     trap 'rm -f "$work/submission.zip"; rmdir "$work"' EXIT
     ditto -c -k --keepParent "$APP" "$work/submission.zip"
     notarize "$work/submission.zip" "$APP"
     spctl -a -t exec -vv "$APP"
+    if [ "$mode" = --ci-app ]; then
+        zip="LidAware-arm64-$sha.zip"
+        ditto -c -k --keepParent "$APP" "$zip"
+        shasum -a 256 "$zip" > "$zip.sha256"
+        echo "Notarized archive: $PWD/$zip"
+    fi
     echo "Notarized $APP"
     exit 0
 fi
@@ -178,6 +202,7 @@ DEVICE=$candidate
 test -d "$MOUNT/LidAware.app"
 sleep 1
 
+if [ "${GITHUB_ACTIONS:-}" != true ]; then
 osascript - "$MOUNT" <<APPLESCRIPT || echo "  (Finder styling skipped — grant Automation access and re-run for the layout)" >&2
 on run argv
 set mountedImage to POSIX file (item 1 of argv) as alias
@@ -204,6 +229,7 @@ tell application "Finder"
 end tell
 end run
 APPLESCRIPT
+fi
 
 sync
 hdiutil detach "$DEVICE" >/dev/null

@@ -3,16 +3,12 @@ on: workflow_dispatch
 permissions:
   contents: read
 jobs:
-  release:
+  verify:
     if: github.ref_type == 'tag' && github.ref_protected && startsWith(github.ref, 'refs/tags/v')
     runs-on: xcode-27
-    environment: release
-    permissions:
-      contents: write
-      id-token: write
-      attestations: write
+    timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
       - name: Verify clean tag and run tests
@@ -24,6 +20,19 @@ jobs:
           swift test
           ./scripts/test-recovery.sh
           test -z "$(git status --porcelain)"
+  release:
+    needs: verify
+    runs-on: xcode-27
+    timeout-minutes: 45
+    environment: release
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
       - name: Sign, notarize and verify
         env:
           SIGN_IDENTITY: ${{ vars.SIGN_IDENTITY }}
@@ -35,6 +44,8 @@ jobs:
           NOTARY_PROFILE: release
         run: |
           set -euo pipefail
+          : "${P12_BASE64:?Missing signing certificate}" "${P12_PASSWORD:?Missing certificate password}"
+          : "${ASC_KEY_BASE64:?Missing API key}" "${ASC_ISSUER:?Missing issuer}" "${ASC_KEY_ID:?Missing key ID}"
           umask 077
           dir=$(mktemp -d)
           keychain="$dir/build.keychain-db"
@@ -52,7 +63,7 @@ jobs:
           unset P12_BASE64 P12_PASSWORD ASC_KEY_BASE64
           ./release.sh
           shasum -a 256 -c LidAware.dmg.sha256
-      - uses: actions/attest-build-provenance@v3
+      - uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a # v3
         with:
           subject-path: LidAware.dmg
       - name: Stage verified files for owner review

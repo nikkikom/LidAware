@@ -10,10 +10,10 @@ concurrency:
   cancel-in-progress: true
 jobs:
   static-checks:
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
       - name: Check shell scripts
@@ -21,19 +21,26 @@ jobs:
           for file in build.sh release.sh make-icon.sh scripts/*.sh; do
             bash -n "$file" || exit 1
           done
-      - name: Check UI strings
-        run: ./scripts/check-strings.sh
-      - name: Validate bundle metadata
-        run: plutil -lint Info.plist scripts/*.plist scripts/*.entitlements
+      - name: Validate bundle metadata and catalog
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, plistlib
+          for name in ['Info.plist', 'scripts/*.plist', 'scripts/*.entitlements']:
+              for path in pathlib.Path('.').glob(name):
+                  plistlib.loads(path.read_bytes())
+          json.loads(pathlib.Path('Localization/Localizable.xcstrings').read_text())
+          PY
   test-and-build:
     runs-on: xcode-27
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
       - name: Verify native toolchain
         run: ./scripts/check-toolchain.sh
+      - name: Check UI strings
+        run: ./scripts/check-strings.sh
       - name: Run regression tests
         run: swift test
       - name: Verify recovery after process death
@@ -48,7 +55,7 @@ jobs:
           shasum -a 256 LidAware-arm64.zip > LidAware-arm64.zip.sha256
           echo "$GITHUB_SHA" > commit.txt
           echo 'Ad-hoc build only. The sleep service requires a Developer ID signature.' >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: LidAware-arm64-adhoc-${{ github.sha }}
           path: |

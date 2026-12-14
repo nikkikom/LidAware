@@ -139,7 +139,7 @@ and `CFBundleVersion` in `Info.plist`; use a corresponding GitHub release tag su
 prefix, and never downloads or installs anything automatically. It contacts GitHub only
 when you choose “Check for Updates…”.
 
-The macOS CI workflow runs regression tests and verifies Apple Silicon builds. See [release setup](docs/release.md). See
+The [CI workflow](https://github.com/nikkikom/LidAware/actions/workflows/ci.yml) tests and archives an ad-hoc Apple Silicon build. The system service requires Developer ID signing. You can [sign and notarize the GitHub build locally](docs/release.md#github-ci-and-local-notarization). See [release setup](docs/release.md). See
 [manual validation](docs/testing.md) for checks that require a real MacBook and displays.
 The keep-awake lease integration in `docs/prompts/` remains a future feature.
 
