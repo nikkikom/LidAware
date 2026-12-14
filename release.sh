@@ -11,6 +11,7 @@ STAGING="dmg-staging"
 usage() {
     echo "Usage: ./release.sh [--setup | --check | --sign-only | --app | --ci-app | --dmg]"
     echo "Default: build, sign and submit a DMG to Apple. --app submits a zipped app instead."
+    echo "Set XCARCHIVE_PATH to the reviewed Xcode Cloud archive for --ci-app."
     echo "--setup stores validated credentials in Keychain. --check checks access without uploading."
     echo "--sign-only builds a signed app without submitting it."
 }
@@ -79,20 +80,15 @@ notarize() {
 
 if [ "$mode" = --ci-app ]; then
     root="$PWD"
-    sha=$(git rev-parse HEAD)
-    test -z "$(git status --porcelain)" || { echo "Use a clean checkout of the reviewed commit." >&2; exit 1; }
+    archive=$(cd "${XCARCHIVE_PATH:?Set XCARCHIVE_PATH to the reviewed .xcarchive directory}" && pwd)
     mkdir -p .build
     workdir=$(mktemp -d "$root/.build/ci-sign.XXXXXXXX")
     cd "$workdir"
-    "$root/scripts/fetch-ci-app.sh" "$CI_RUN_ID" "$sha"
-    cmp "$root/Info.plist" "$APP/Contents/Info.plist"
-    cmp "$root/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
-    cmp "$root/scripts/io.github.nikkikom.lidaware.helper.plist" "$APP/Contents/Library/LaunchDaemons/io.github.nikkikom.lidaware.helper.plist"
+    "$root/scripts/stage-cloud-app.sh" "$archive"
     mkdir scripts
     cp "$root/scripts/check-build.sh" "$root/scripts/LidAware.entitlements" scripts/
     cp "$root/Info.plist" .
-    ./scripts/check-build.sh native
-    echo "Signing verified GitHub build in $workdir"
+    echo "Signing staged Xcode archive in $workdir"
 else
     ./scripts/build-app.sh native
 fi
@@ -117,7 +113,7 @@ if [ "$mode" = --app ] || [ "$mode" = --ci-app ]; then
     notarize "$work/submission.zip" "$APP"
     spctl -a -t exec -vv "$APP"
     if [ "$mode" = --ci-app ]; then
-        zip="LidAware-arm64-$sha.zip"
+        zip="LidAware-arm64.zip"
         ditto -c -k --keepParent "$APP" "$zip"
         shasum -a 256 "$zip" > "$zip.sha256"
         echo "Notarized archive: $PWD/$zip"

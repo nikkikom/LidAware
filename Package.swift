@@ -12,7 +12,7 @@ let package = Package(
         .target(name: "LidAwareCore"),
         .executableTarget(name: "LidAwareHelper", dependencies: ["LidAwareCore"]),
         .executableTarget(name: "LidAware", dependencies: ["LidAwareCore"], path: ".",
-            exclude: ["CLAUDE.md", "CLAUDE.local.md", "LidAware.dmg.sha256", "Sources", "Tests", "scripts", "docs", "Localization", "README.md", "TODO.md",
+            exclude: ["LidAware.xcodeproj", "ci_scripts", "CLAUDE.md", "CLAUDE.local.md", "LidAware.dmg.sha256", "Sources", "Tests", "scripts", "docs", "Localization", "README.md", "TODO.md",
                       "AppIcon.icns", "build.sh", "release.sh", "make-icon.sh", "Info.plist",
                       "LidAware.app", "LidAware.dmg", "LidAware", "dmg-staging", "rw.dmg"]
                 .filter { FileManager.default.fileExists(atPath: $0) },

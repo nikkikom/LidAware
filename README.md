@@ -82,7 +82,7 @@ If no release is available yet, follow the [build instructions](#build).
 
 1. Download `LidAware.dmg` from [Releases](https://github.com/nikkikom/LidAware/releases), open it, drag **LidAware** → **Applications**.
 2. For new signed releases, verify the publisher in macOS and compare the DMG with
-   its published SHA-256 and GitHub attestation. If Gatekeeper blocks a download,
+   its published SHA-256. If Gatekeeper blocks a download,
    keep quarantine enabled and build from reviewed source instead.
 
 **First run.** Quit every older copy first. Run the signed app from /Applications.
@@ -139,7 +139,10 @@ and `CFBundleVersion` in `Info.plist`; use a corresponding GitHub release tag su
 prefix, and never downloads or installs anything automatically. It contacts GitHub only
 when you choose “Check for Updates…”.
 
-The [CI workflow](https://github.com/nikkikom/LidAware/actions/workflows/ci.yml) tests and archives an ad-hoc Apple Silicon build. The system service requires Developer ID signing. You can [sign and notarize the GitHub build locally](docs/release.md#github-ci-and-local-notarization). See [release setup](docs/release.md). See
+The shared [Xcode project](LidAware.xcodeproj) builds the app and its helper, runs
+the test suite and produces a macOS archive. [Xcode Cloud setup](docs/release.md#xcode-cloud)
+covers the Apple workflow and local Developer ID notarization. [GitHub Actions](https://github.com/nikkikom/LidAware/actions/workflows/ci.yml)
+checks repository files on Linux. See
 [manual validation](docs/testing.md) for checks that require a real MacBook and displays.
 The keep-awake lease integration in `docs/prompts/` remains a future feature.
 

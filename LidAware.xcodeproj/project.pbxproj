@@ -1,0 +1,489 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+		A83F7FCCED9B0B1D4D0E217E = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = LidAware.swift;
+			sourceTree = "<group>";
+		};
+		7B594B6DB375E1BF3F23CDD6 = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.plist.xml;
+			path = Info.plist;
+			sourceTree = "<group>";
+		};
+		560737C72BC60145ADB91F3E = {
+			isa = PBXFileReference;
+			lastKnownFileType = image.icns;
+			path = AppIcon.icns;
+			sourceTree = "<group>";
+		};
+		087A72C72B45F7B22E192307 = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.json.xcstrings;
+			path = Localization/Localizable.xcstrings;
+			sourceTree = "<group>";
+		};
+		225BBAD97B52B39AC9527428 = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.plist.xml;
+			path = scripts/io.github.nikkikom.lidaware.helper.plist;
+			sourceTree = "<group>";
+		};
+		FD7DCC18C954D0BE9FB82555 = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.plist.entitlements;
+			path = scripts/LidAware.entitlements;
+			sourceTree = "<group>";
+		};
+		DC0DD3195367DCE6E54E5561 = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Sources/LidAwareCore;
+			sourceTree = "<group>";
+		};
+		18BB93F93CF5762C4253CBBA = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Sources/LidAwareHelper;
+			sourceTree = "<group>";
+		};
+		E67A725B00AB3A0410FF82AF = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Tests/LidAwareCoreTests;
+			sourceTree = "<group>";
+		};
+		3F1DF8FF1B741963793EE31F = {
+			isa = PBXFileReference;
+			explicitFileType = wrapper.application;
+			includeInIndex = 0;
+			path = LidAware.app;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		8755EF3C1EC97D8A9E7B3806 = {
+			isa = PBXFileReference;
+			explicitFileType = "compiled.mach-o.executable";
+			includeInIndex = 0;
+			path = LidAwareHelper;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		E8CE41F90B27719DED80531A = {
+			isa = PBXFileReference;
+			explicitFileType = archive.ar;
+			includeInIndex = 0;
+			path = libLidAwareCore.a;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		A3CBA6F96220A9AE32F8BF93 = {
+			isa = PBXFileReference;
+			explicitFileType = wrapper.cfbundle;
+			includeInIndex = 0;
+			path = LidAwareCoreTests.xctest;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		FDC99B4BF3B37CF5E2ACFCAD = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.script.sh;
+			path = ci_scripts/ci_post_clone.sh;
+			sourceTree = "<group>";
+		};
+		7AA8C7F05AAD1CEF2435E34A = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.script.sh;
+			path = ci_scripts/ci_post_xcodebuild.sh;
+			sourceTree = "<group>";
+		};
+		5A4FE08359C7F97380E408C7 = {
+			isa = PBXGroup;
+			name = "Xcode Cloud";
+			children = (FDC99B4BF3B37CF5E2ACFCAD, 7AA8C7F05AAD1CEF2435E34A);
+			sourceTree = "<group>";
+		};
+		FBDC4F23F93125BBEEAE800C = {
+			isa = PBXGroup;
+			name = Products;
+			children = (3F1DF8FF1B741963793EE31F, 8755EF3C1EC97D8A9E7B3806, E8CE41F90B27719DED80531A, A3CBA6F96220A9AE32F8BF93);
+			sourceTree = "<group>";
+		};
+		B28B7AF69320201D1CF206EB = {
+			isa = PBXGroup;
+			children = (A83F7FCCED9B0B1D4D0E217E, DC0DD3195367DCE6E54E5561, 18BB93F93CF5762C4253CBBA, E67A725B00AB3A0410FF82AF, 087A72C72B45F7B22E192307, 560737C72BC60145ADB91F3E, 7B594B6DB375E1BF3F23CDD6, 225BBAD97B52B39AC9527428, FD7DCC18C954D0BE9FB82555, 5A4FE08359C7F97380E408C7, FBDC4F23F93125BBEEAE800C);
+			sourceTree = "<group>";
+		};
+		89E1FD6268CC0F221A2BE178 = {
+			isa = XCBuildConfiguration;
+			name = Debug;
+			buildSettings = {
+				ARCHS = arm64;
+				SDKROOT = macosx;
+				SUPPORTED_PLATFORMS = macosx;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				SWIFT_VERSION = 5.0;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = EXXKUM527P;
+				CLANG_ENABLE_MODULES = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				ENABLE_TESTABILITY = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+			};
+		};
+		E6DE6C99132752C914FEF632 = {
+			isa = XCBuildConfiguration;
+			name = Release;
+			buildSettings = {
+				ARCHS = arm64;
+				SDKROOT = macosx;
+				SUPPORTED_PLATFORMS = macosx;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				SWIFT_VERSION = 5.0;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = EXXKUM527P;
+				CLANG_ENABLE_MODULES = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+			};
+		};
+		862894B703A6DEDF96A9DD6C = {
+			isa = XCConfigurationList;
+			buildConfigurations = (89E1FD6268CC0F221A2BE178, E6DE6C99132752C914FEF632);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A3D8B06E10FD1B8FD4A78696 = {
+			isa = PBXBuildFile;
+			fileRef = A83F7FCCED9B0B1D4D0E217E;
+		};
+		9C99E3CF3B85D1491D65F7A9 = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (A3D8B06E10FD1B8FD4A78696);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		0D6746A77CF0032C90708007 = {
+			isa = PBXBuildFile;
+			fileRef = E8CE41F90B27719DED80531A;
+		};
+		007E75C6A985BD76C8E79A81 = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (0D6746A77CF0032C90708007);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E10DA11A5DA0ACE40FE442E5 = {
+			isa = PBXBuildFile;
+			fileRef = 087A72C72B45F7B22E192307;
+		};
+		8B6B8C312BA91B644720AA55 = {
+			isa = PBXBuildFile;
+			fileRef = 560737C72BC60145ADB91F3E;
+		};
+		C4B98FCE4384AFBF5A700129 = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (E10DA11A5DA0ACE40FE442E5, 8B6B8C312BA91B644720AA55);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B955035E73EE02BA52FA66D8 = {
+			isa = PBXBuildFile;
+			fileRef = 8755EF3C1EC97D8A9E7B3806;
+			settings = {
+				ATTRIBUTES = (CodeSignOnCopy);
+			};
+		};
+		27468F94C14190F7447C026B = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (B955035E73EE02BA52FA66D8);
+			runOnlyForDeploymentPostprocessing = 0;
+			dstPath = "";
+			dstSubfolderSpec = 6;
+			name = "Embed sleep helper";
+		};
+		6206BA0F4D22AD27E1A990AE = {
+			isa = PBXBuildFile;
+			fileRef = 225BBAD97B52B39AC9527428;
+		};
+		9307B199F01A306AE1C2BB60 = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (6206BA0F4D22AD27E1A990AE);
+			runOnlyForDeploymentPostprocessing = 0;
+			dstPath = Contents/Library/LaunchDaemons;
+			dstSubfolderSpec = 1;
+			name = "Embed launch daemon configuration";
+		};
+		29D5C55439D2CF329098A3A1 = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 98F54143AB4E86B28C3AFEE0;
+			proxyType = 1;
+			remoteGlobalIDString = 9B278DC947D5FEEAB815326D;
+			remoteInfo = LidAwareCore;
+		};
+		FD23FF8EC0E0145AD369E366 = {
+			isa = PBXTargetDependency;
+			target = 9B278DC947D5FEEAB815326D;
+			targetProxy = 29D5C55439D2CF329098A3A1;
+		};
+		ADE90256479030B4F9F0A55F = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 98F54143AB4E86B28C3AFEE0;
+			proxyType = 1;
+			remoteGlobalIDString = C06FAA4C00703FE63C3FBBA2;
+			remoteInfo = LidAwareHelper;
+		};
+		AF0E332DD0B25C18641DA5BC = {
+			isa = PBXTargetDependency;
+			target = C06FAA4C00703FE63C3FBBA2;
+			targetProxy = ADE90256479030B4F9F0A55F;
+		};
+		0DBFF2AA9B215F730ACF44C5 = {
+			isa = XCBuildConfiguration;
+			name = Debug;
+			buildSettings = {
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.nikkikom.lidaware;
+				INFOPLIST_FILE = Info.plist;
+				CODE_SIGN_ENTITLEMENTS = scripts/LidAware.entitlements;
+				ENABLE_HARDENED_RUNTIME = YES;
+				SKIP_INSTALL = NO;
+			};
+		};
+		497AE5806C4AD1FBDBDE6B97 = {
+			isa = XCBuildConfiguration;
+			name = Release;
+			buildSettings = {
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.nikkikom.lidaware;
+				INFOPLIST_FILE = Info.plist;
+				CODE_SIGN_ENTITLEMENTS = scripts/LidAware.entitlements;
+				ENABLE_HARDENED_RUNTIME = YES;
+				SKIP_INSTALL = NO;
+			};
+		};
+		0E6833D4208D821215F0C6CA = {
+			isa = XCConfigurationList;
+			buildConfigurations = (0DBFF2AA9B215F730ACF44C5, 497AE5806C4AD1FBDBDE6B97);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		8B07821DC00393CFDCCCA150 = {
+			isa = PBXNativeTarget;
+			name = LidAware;
+			buildConfigurationList = 0E6833D4208D821215F0C6CA;
+			buildPhases = (9C99E3CF3B85D1491D65F7A9, 007E75C6A985BD76C8E79A81, C4B98FCE4384AFBF5A700129, 27468F94C14190F7447C026B, 9307B199F01A306AE1C2BB60);
+			buildRules = ();
+			dependencies = (FD23FF8EC0E0145AD369E366, AF0E332DD0B25C18641DA5BC);
+			productName = LidAware;
+			productReference = 3F1DF8FF1B741963793EE31F;
+			productType = "com.apple.product-type.application";
+		};
+		345CCB5141929444E0F0AA0E = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		CD9E7465EDBB953933F6AEA7 = {
+			isa = PBXBuildFile;
+			fileRef = E8CE41F90B27719DED80531A;
+		};
+		C68134E70799181E630C342A = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (CD9E7465EDBB953933F6AEA7);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		02D9AB13ACE5FBE1A52BA4BC = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 98F54143AB4E86B28C3AFEE0;
+			proxyType = 1;
+			remoteGlobalIDString = 9B278DC947D5FEEAB815326D;
+			remoteInfo = LidAwareCore;
+		};
+		AA7FB8B3481EFDD4FB8BECB2 = {
+			isa = PBXTargetDependency;
+			target = 9B278DC947D5FEEAB815326D;
+			targetProxy = 02D9AB13ACE5FBE1A52BA4BC;
+		};
+		7FE0AF0BC77F4DD5BA84C233 = {
+			isa = XCBuildConfiguration;
+			name = Debug;
+			buildSettings = {
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.nikkikom.lidaware.helper;
+				ENABLE_HARDENED_RUNTIME = YES;
+				SKIP_INSTALL = YES;
+				OTHER_CODE_SIGN_FLAGS = "--identifier io.github.nikkikom.lidaware.helper";
+			};
+		};
+		EEFA9B9C6B044DCB4A956BE0 = {
+			isa = XCBuildConfiguration;
+			name = Release;
+			buildSettings = {
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.nikkikom.lidaware.helper;
+				ENABLE_HARDENED_RUNTIME = YES;
+				SKIP_INSTALL = YES;
+				OTHER_CODE_SIGN_FLAGS = "--identifier io.github.nikkikom.lidaware.helper";
+			};
+		};
+		E3EC1DEB7FFD5A40A1ABC1B9 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (7FE0AF0BC77F4DD5BA84C233, EEFA9B9C6B044DCB4A956BE0);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		C06FAA4C00703FE63C3FBBA2 = {
+			isa = PBXNativeTarget;
+			name = LidAwareHelper;
+			buildConfigurationList = E3EC1DEB7FFD5A40A1ABC1B9;
+			buildPhases = (345CCB5141929444E0F0AA0E, C68134E70799181E630C342A);
+			buildRules = ();
+			dependencies = (AA7FB8B3481EFDD4FB8BECB2);
+			productName = LidAwareHelper;
+			productReference = 8755EF3C1EC97D8A9E7B3806;
+			productType = "com.apple.product-type.tool";
+			fileSystemSynchronizedGroups = (18BB93F93CF5762C4253CBBA);
+		};
+		D3EB19627FAACB10B435AB3F = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E5BCB28CC389BC19E5F649E8 = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5A370931134D8C90318F0875 = {
+			isa = XCBuildConfiguration;
+			name = Debug;
+			buildSettings = {
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				DEFINES_MODULE = YES;
+				SKIP_INSTALL = YES;
+			};
+		};
+		FC245FE132F17ECAE205D3C2 = {
+			isa = XCBuildConfiguration;
+			name = Release;
+			buildSettings = {
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				DEFINES_MODULE = YES;
+				SKIP_INSTALL = YES;
+			};
+		};
+		DC7F15200F09AEA871D11372 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (5A370931134D8C90318F0875, FC245FE132F17ECAE205D3C2);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		9B278DC947D5FEEAB815326D = {
+			isa = PBXNativeTarget;
+			name = LidAwareCore;
+			buildConfigurationList = DC7F15200F09AEA871D11372;
+			buildPhases = (D3EB19627FAACB10B435AB3F, E5BCB28CC389BC19E5F649E8);
+			buildRules = ();
+			dependencies = ();
+			productName = LidAwareCore;
+			productReference = E8CE41F90B27719DED80531A;
+			productType = "com.apple.product-type.library.static";
+			fileSystemSynchronizedGroups = (DC0DD3195367DCE6E54E5561);
+		};
+		AFC4F6E3EAB7D001B66EA41D = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D876E63C1D202C886A2FBA26 = {
+			isa = PBXBuildFile;
+			fileRef = E8CE41F90B27719DED80531A;
+		};
+		2865D65ABAE427AB727EE0EF = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (D876E63C1D202C886A2FBA26);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4211D0CADA039DE94BD0A244 = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 98F54143AB4E86B28C3AFEE0;
+			proxyType = 1;
+			remoteGlobalIDString = 9B278DC947D5FEEAB815326D;
+			remoteInfo = LidAwareCore;
+		};
+		F6B3B2E48380D43D94085447 = {
+			isa = PBXTargetDependency;
+			target = 9B278DC947D5FEEAB815326D;
+			targetProxy = 4211D0CADA039DE94BD0A244;
+		};
+		D356ED49C198BEA8756E56FC = {
+			isa = XCBuildConfiguration;
+			name = Debug;
+			buildSettings = {
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.nikkikom.lidaware.tests;
+				GENERATE_INFOPLIST_FILE = YES;
+				SKIP_INSTALL = YES;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@loader_path/../Frameworks", "@executable_path/../Frameworks");
+			};
+		};
+		79095C303E4EC1251EF3FE10 = {
+			isa = XCBuildConfiguration;
+			name = Release;
+			buildSettings = {
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.nikkikom.lidaware.tests;
+				GENERATE_INFOPLIST_FILE = YES;
+				SKIP_INSTALL = YES;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@loader_path/../Frameworks", "@executable_path/../Frameworks");
+			};
+		};
+		86666C93119EB86FCAFC80B7 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (D356ED49C198BEA8756E56FC, 79095C303E4EC1251EF3FE10);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		3D0476072F76A8824225F87E = {
+			isa = PBXNativeTarget;
+			name = LidAwareCoreTests;
+			buildConfigurationList = 86666C93119EB86FCAFC80B7;
+			buildPhases = (AFC4F6E3EAB7D001B66EA41D, 2865D65ABAE427AB727EE0EF);
+			buildRules = ();
+			dependencies = (F6B3B2E48380D43D94085447);
+			productName = LidAwareCoreTests;
+			productReference = A3CBA6F96220A9AE32F8BF93;
+			productType = "com.apple.product-type.bundle.unit-test";
+			fileSystemSynchronizedGroups = (E67A725B00AB3A0410FF82AF);
+		};
+		98F54143AB4E86B28C3AFEE0 = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 2600;
+			};
+			buildConfigurationList = 862894B703A6DEDF96A9DD6C;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (en, ru, Base);
+			mainGroup = B28B7AF69320201D1CF206EB;
+			productRefGroup = FBDC4F23F93125BBEEAE800C;
+			projectDirPath = "";
+			projectRoot = "";
+			preferredProjectObjectVersion = 77;
+			targets = (8B07821DC00393CFDCCCA150, C06FAA4C00703FE63C3FBBA2, 9B278DC947D5FEEAB815326D, 3D0476072F76A8824225F87E);
+		};
+	};
+	rootObject = 98F54143AB4E86B28C3AFEE0;
+}

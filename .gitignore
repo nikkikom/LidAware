@@ -16,3 +16,9 @@
 # Local artifacts from the upstream project
 /LidAwake.app/
 /LidAwake.dmg*
+
+# Local Xcode state
+xcuserdata/
+*.xcuserstate
+/DerivedData/
+*.xcarchive/

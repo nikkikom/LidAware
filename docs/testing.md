@@ -13,7 +13,9 @@ No test changes the host's power settings, sudoers files, or login items.
 `./scripts/check-build.sh native` checks the signature, plist, and both macOS 26
 Mach-O deployment targets. `./scripts/check-strings.sh` checks that every text in the
 code is in `Localization/Localizable.xcstrings` with an English and a Russian value.
-GitHub Actions runs tests and these checks.
+GitHub Actions checks scripts and metadata on Linux. Use the shared LidAware scheme
+for native tests and archives on a Mac or in Xcode Cloud. The registry test runs
+only when LIDAWARE_REAL_REGISTRY_TEST is set to 1 on a suitable host.
 
 ## Manual checks before publishing on macOS 26 and 27
 

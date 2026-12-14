@@ -1,4 +1,4 @@
-name: macOS checks
+name: Repository checks
 on:
   push:
   pull_request:
@@ -18,7 +18,7 @@ jobs:
           persist-credentials: false
       - name: Check shell scripts
         run: |
-          for file in build.sh release.sh make-icon.sh scripts/*.sh; do
+          for file in build.sh release.sh make-icon.sh scripts/*.sh ci_scripts/*.sh; do
             bash -n "$file" || exit 1
           done
       - name: Validate bundle metadata and catalog
@@ -30,37 +30,9 @@ jobs:
                   plistlib.loads(path.read_bytes())
           json.loads(pathlib.Path('Localization/Localizable.xcstrings').read_text())
           PY
-  test-and-build:
-    runs-on: macos-26
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - name: Verify native toolchain
-        run: ./scripts/check-toolchain.sh
-      - name: Check UI strings
-        run: ./scripts/check-strings.sh
-      - name: Run regression tests
-        run: swift test
-      - name: Verify recovery after process death
-        run: ./scripts/test-recovery.sh
-      - name: Build Apple Silicon app
-        run: ./scripts/build-app.sh native
-      - name: Verify bundle and deployment targets
-        run: ./scripts/check-build.sh native
-      - name: Package ad-hoc app for inspection
+      - name: Check Xcode Cloud entry points
         run: |
-          ditto -c -k --keepParent LidAware.app LidAware-arm64.zip
-          shasum -a 256 LidAware-arm64.zip > LidAware-arm64.zip.sha256
-          echo "$GITHUB_SHA" > commit.txt
-          echo 'Ad-hoc build only. The sleep service requires a Developer ID signature.' >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: LidAware-arm64-adhoc-${{ github.sha }}
-          path: |
-            LidAware-arm64.zip
-            LidAware-arm64.zip.sha256
-            commit.txt
-          if-no-files-found: error
-          retention-days: 14
+          test -s LidAware.xcodeproj/project.pbxproj
+          test -x ci_scripts/ci_post_clone.sh
+          test -x ci_scripts/ci_post_xcodebuild.sh
+          python3 -c "import xml.etree.ElementTree as ET; ET.parse('LidAware.xcodeproj/xcshareddata/xcschemes/LidAware.xcscheme')"
