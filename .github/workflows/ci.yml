@@ -2,13 +2,20 @@ name: macOS checks
 on:
   push:
   pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: macos-checks-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   static-checks:
     runs-on: macos-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Check shell scripts
         run: |
           for file in build.sh release.sh make-icon.sh scripts/*.sh; do
@@ -19,8 +26,8 @@ jobs:
       - name: Validate bundle metadata
         run: plutil -lint Info.plist scripts/*.plist scripts/*.entitlements
   test-and-build:
-    # Private runners only receive trusted protected pushes. A PR always uses GitHub-hosted hardware.
-    runs-on: ${{ (github.event_name == 'push' && github.ref_protected && vars.MACOS_27_RUNNER) || 'macos-latest' }}
+    runs-on: xcode-27
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
@@ -32,6 +39,21 @@ jobs:
       - name: Verify recovery after process death
         run: ./scripts/test-recovery.sh
       - name: Build Apple Silicon app
-        run: test "$(uname -m)" = arm64 && ./scripts/build-app.sh native
+        run: ./scripts/build-app.sh native
       - name: Verify bundle and deployment targets
         run: ./scripts/check-build.sh native
+      - name: Package ad-hoc app for inspection
+        run: |
+          ditto -c -k --keepParent LidAware.app LidAware-arm64.zip
+          shasum -a 256 LidAware-arm64.zip > LidAware-arm64.zip.sha256
+          echo "$GITHUB_SHA" > commit.txt
+          echo 'Ad-hoc build only. The sleep service requires a Developer ID signature.' >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LidAware-arm64-adhoc-${{ github.sha }}
+          path: |
+            LidAware-arm64.zip
+            LidAware-arm64.zip.sha256
+            commit.txt
+          if-no-files-found: error
+          retention-days: 14

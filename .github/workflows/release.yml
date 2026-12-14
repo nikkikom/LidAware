@@ -5,7 +5,7 @@ permissions:
 jobs:
   release:
     if: github.ref_type == 'tag' && github.ref_protected && startsWith(github.ref, 'refs/tags/v')
-    runs-on: ${{ vars.MACOS_27_RELEASE_RUNNER || 'macos-latest' }}
+    runs-on: xcode-27
     environment: release
     permissions:
       contents: write
