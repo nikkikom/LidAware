@@ -5,7 +5,7 @@ permissions:
 jobs:
   verify:
     if: github.ref_type == 'tag' && github.ref_protected && startsWith(github.ref, 'refs/tags/v')
-    runs-on: xcode-27
+    runs-on: macos-26
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -22,7 +22,7 @@ jobs:
           test -z "$(git status --porcelain)"
   release:
     needs: verify
-    runs-on: xcode-27
+    runs-on: macos-26
     timeout-minutes: 45
     environment: release
     permissions:

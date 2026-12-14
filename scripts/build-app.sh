@@ -11,7 +11,7 @@ case "$MODE" in
 esac
 
 BUILD_ARGS=(--disable-sandbox --cache-path .build/cache --config-path .build/config --security-path .build/security --scratch-path ".build/$MODE" --configuration release)
-# Package.swift defines macOS 27 for both architectures.
+# Package.swift defines macOS 26 for both architectures.
 export CLANG_MODULE_CACHE_PATH="$PWD/.build/module-cache"
 export SWIFTPM_MODULECACHE_OVERRIDE="$PWD/.build/module-cache"
 swift build "${BUILD_ARGS[@]}" ${ARCH_ARGS[@]+"${ARCH_ARGS[@]}"}

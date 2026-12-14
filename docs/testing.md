@@ -10,12 +10,12 @@ in-flight write, and checks restoration using a legacy pipe test fixture. Servic
 No test changes the host's power settings, sudoers files, or login items.
 
 `./scripts/build-app.sh native` produces an ad-hoc CI bundle. Use ./release.sh --sign-only for a working service.
-`./scripts/check-build.sh native` checks the signature, plist, and both macOS 27
+`./scripts/check-build.sh native` checks the signature, plist, and both macOS 26
 Mach-O deployment targets. `./scripts/check-strings.sh` checks that every text in the
 code is in `Localization/Localizable.xcstrings` with an English and a Russian value.
 GitHub Actions runs tests and these checks.
 
-## Manual checks before publishing on macOS 27
+## Manual checks before publishing on macOS 26 and 27
 
 Use a separate ventilated Apple Silicon Mac with a known initial sleep state.
 Run the Developer ID build from /Applications. Record the original state with

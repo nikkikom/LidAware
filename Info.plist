@@ -10,7 +10,7 @@
     <key>CFBundleShortVersionString</key> <string>1.3.2</string>
     <key>CFBundleVersion</key>       <string>12</string>
     <key>CFBundleIconFile</key>       <string>AppIcon</string>
-    <key>LSMinimumSystemVersion</key> <string>27.0</string>
+    <key>LSMinimumSystemVersion</key> <string>26.0</string>
     <key>LSUIElement</key>            <true/>
     <key>NSAppleEventsUsageDescription</key>
     <string>Check and remove the old LidAware login item during migration.</string>

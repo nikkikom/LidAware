@@ -193,8 +193,14 @@ cleanup() {
 trap cleanup EXIT
 mkdir "$MOUNT"
 # Writable image so Finder can record the view layout, then compress.
-diskutil image create from --volumeName "$VOLNAME" --format UDRW "$PWD/$STAGING" "$PWD/rw.dmg" >/dev/null
-diskutil image attach --mountPoint "$MOUNT" --plist "$PWD/rw.dmg" > "$WORK/attach.plist"
+os_version=$(sw_vers -productVersion)
+if [ "${os_version%%.*}" -ge 27 ]; then
+    diskutil image create from --volumeName "$VOLNAME" --format UDRW "$PWD/$STAGING" "$PWD/rw.dmg" >/dev/null
+    diskutil image attach --mountPoint "$MOUNT" --plist "$PWD/rw.dmg" > "$WORK/attach.plist"
+else
+    hdiutil create -volname "$VOLNAME" -srcfolder "$STAGING" -fs HFS+ -format UDRW rw.dmg >/dev/null
+    hdiutil attach -readwrite -noautoopen -mountpoint "$MOUNT" -plist rw.dmg > "$WORK/attach.plist"
+fi
 candidate=$(/usr/libexec/PlistBuddy -c 'Print :system-entities:0:dev-entry' "$WORK/attach.plist")
 [[ "$candidate" =~ ^(/dev/)?disk[0-9]+$ ]] || exit 1
 DEVICE=$candidate
@@ -241,7 +247,11 @@ fi
 sync
 diskutil eject "$DEVICE" >/dev/null
 DEVICE=""
-diskutil image create from --format UDZO "$PWD/rw.dmg" "$PWD/$DMG" >/dev/null
+if [ "${os_version%%.*}" -ge 27 ]; then
+    diskutil image create from --format UDZO "$PWD/rw.dmg" "$PWD/$DMG" >/dev/null
+else
+    hdiutil convert rw.dmg -format UDZO -o "$DMG" >/dev/null
+fi
 rm -f rw.dmg
 rm -rf "$STAGING"
 

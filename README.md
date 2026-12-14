@@ -6,7 +6,7 @@ by [TurboKach](https://github.com/TurboKach), maintained by [nikkikom](https://g
 Keep a MacBook awake with the lid closed while a build, download or terminal task runs.
 Choose separate settings for battery and external power. No external display is required.
 
-**Requirements** — Apple Silicon and macOS 27 or later.
+**Requirements** — Apple Silicon and macOS 26 or later.
 
 ## What changed in this fork
 
@@ -70,7 +70,7 @@ the active console account. The interface only exposes status, enable, restore, 
 preparation for removal. A two-second registry check and power notifications handle
 changes. With stable readings a full reconciliation runs once per minute.
 An existing override without a recovery marker stays under external control.
-Requires **macOS 27+ and Apple Silicon**.
+Requires **macOS 26+ and Apple Silicon**.
 
 > [!NOTE]
 > Keeping a Mac awake lid-closed in a bag can get warm and drain the battery. Keep it
@@ -126,13 +126,13 @@ swift test                # regression tests with simulated power settings
 ./release.sh --sign-only  # signed arm64 app
 ./release.sh --app        # notarize and staple the standalone arm64 app
 ./release.sh --dmg        # notarize and staple a signed arm64 DMG
-./scripts/check-build.sh native  # verify architecture and macOS 27 target
+./scripts/check-build.sh native  # verify architecture and macOS 26 target
 ```
 
 Building the app needs full Xcode, not only the Command Line Tools, because the build
 compiles the String Catalog with `xcrun xcstringstool`.
 
-Both build paths use `Package.swift` for the macOS 27 deployment target and `Info.plist`
+Both build paths use `Package.swift` for the macOS 26 deployment target and `Info.plist`
 for bundle metadata. Before publishing a new release, increment `CFBundleShortVersionString`
 and `CFBundleVersion` in `Info.plist`; use a corresponding GitHub release tag such as
 `v1.2.0`. The update checker compares numeric stable versions, accepts an optional `v`

@@ -2,7 +2,7 @@
 
 ## Local signing
 
-Local releases require macOS 27+, Xcode 27+, Apple Silicon, a Developer ID Application certificate
+Local releases require macOS 26+, Xcode 26+, Apple Silicon, a Developer ID Application certificate
 with its private key in Keychain and access to Apple's notary service. GitHub is optional.
 The script selects the sole valid Developer ID Application identity and infers the Team ID.
 If there are multiple identities, set SIGN_IDENTITY to the exact name or SHA-1 fingerprint.
@@ -32,7 +32,7 @@ Local builds have no GitHub attestation and are never published automatically.
 ## GitHub CI and local notarization
 
 Pushes, PRs and manual checks run without Apple credentials. Linux checks shell
-syntax and metadata. The GitHub-hosted arm64 xcode-27 runner checks localization,
+syntax and metadata. The GitHub-hosted arm64 macos-26 runner checks localization,
 runs tests, and archives the verified ad-hoc app for 14 days. The CI ZIP is for
 inspection. The helper requires Developer ID signatures to accept XPC requests.
 

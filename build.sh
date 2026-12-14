@@ -1,5 +1,5 @@
 #!/bin/bash
-# Build a macOS 27+ app and optionally install it to /Applications.
+# Build a macOS 26+ app and optionally install it to /Applications.
 set -euo pipefail
 cd "$(dirname "$0")"
 case "${1:-}" in
