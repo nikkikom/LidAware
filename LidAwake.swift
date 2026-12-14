@@ -1,4 +1,5 @@
 import Cocoa
+import ServiceManagement
 import IOKit.ps
 import CoreGraphics
 import LidAwakeCore
@@ -18,6 +19,9 @@ private struct MenuState {
     var awake: Bool?
     var onAC = true
     var setupReady = false
+    var external = false
+    var connected = false
+    var hasLegacyRule = false
     var loginEnabled: Bool?
     var error: String?
     var loginError: String?
@@ -26,19 +30,15 @@ private struct MenuState {
 /// All blocking work and mutable power policy live on AppDelegate.workQueue.
 private final class AppRuntime {
     let runner = ProcessCommandRunner()
-    private(set) var sleep = SleepWorkerClient(executable: Bundle.main.executableURL!)
-    lazy var setup = PrivilegeSetup(
-        runner: InProcessAppleScriptRunner(),
-        installPrompt: L("LidAwake needs an administrator to install its sleep rule."),
-        uninstallPrompt: L("LidAwake needs an administrator to remove its sleep rule."))
-    lazy var login = LoginItems(runner: runner, bundleURL: Bundle.main.bundleURL)
+    let sleep = ServiceClient()
+    let legacy = PrivilegeSetup(runner: InProcessAppleScriptRunner())
+    let login = SMAppService.mainApp
+    private let dataDirectory = FileManager.default.homeDirectoryForCurrentUser
+        .appendingPathComponent("Library/Application Support/LidAwake", isDirectory: true)
     private(set) lazy var controller = makeController(
         policy: SleepPolicy(isEnabled: UserDefaults.standard.bool(forKey: "lidAwakeEnabled"),
                             onAC: UserDefaults.standard.bool(forKey: "awakeOnAC"),
                             onBattery: UserDefaults.standard.bool(forKey: "awakeOnBattery")))
-    var loginEnabled: Bool?
-    var loginError: String?
-
     private func makeController(policy: SleepPolicy) -> PolicyController {
         PolicyController(policy: policy, sleep: sleep, onACPower: onACPower, persist: { policy in
             UserDefaults.standard.set(policy.isEnabled, forKey: "lidAwakeEnabled")
@@ -47,45 +47,65 @@ private final class AppRuntime {
         })
     }
 
-    /// Turns off the login item, stops the worker, then restores sleep and removes the sudoers
-    /// rules with one admin prompt. Failures report what was actually removed; while any rule
-    /// remains a new worker takes over. Returns true when the legacy rule was left in place.
-    func uninstallApp() throws -> Bool {
-        let uninstaller = Uninstaller(login: login, rules: setup, dataDirectory: FileManager.default
-            .homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/LidAwake", isDirectory: true))
-        do {
-            return try uninstaller.run(stopSleep: { try controller.stop() }, resumeSleep: {
-                // The stopped worker has exited, so the new one can take the session lock.
-                let worker = SleepWorkerClient(executable: Bundle.main.executableURL!)
-                try worker.start()
-                sleep = worker
-                controller = makeController(policy: controller.policy)
-            }, removeSettings: {
-                if let domain = Bundle.main.bundleIdentifier { UserDefaults.standard.removePersistentDomain(forName: domain) }
-            })
-        } catch Uninstaller.Failure.nothingRemoved(let cause, let loginItemOff) {
-            if cause as? ControlError == .canceled && !loginItemOff { throw cause }
-            let login = loginItemOff ? L(" Nothing else was removed, but Launch at Login is now off; turn it back on from the menu.")
-                                     : L(" Nothing was removed.")
-            throw ControlError.message(L("LidAwake was not uninstalled.") + login + "\n\n" + cause.localizedDescription)
-        } catch Uninstaller.Failure.incomplete(let remaining, let cause) {
-            throw ControlError.message(L("LidAwake was only partly uninstalled. These items remain:\n")
-                + remaining.joined(separator: "\n")
-                + L("\n\nRemove them manually (for files in /etc/sudoers.d, run “sudo rm <path>” in Terminal), or fix the cause and choose Uninstall LidAwake… again.\n\n")
-                + cause.localizedDescription)
+    private var lastCheck: TimeInterval = 0
+    private var lastSource: Bool?
+    private var lastPolicy: SleepPolicy?
+
+    func refreshPower() throws {
+        guard sleep.enabled else { lastSource = nil; return }
+        try checkLegacyRecovery()
+        let now = ProcessInfo.processInfo.systemUptime
+        let ac = onACPower()
+        let policy = controller.policy
+        if ac == lastSource, policy == lastPolicy, now - lastCheck < 60,
+           let actual = try? sleep.isAwake(), actual == policy.desired(onACPower: ac) || (actual && !sleep.owned) {
+            return
         }
+        lastSource = nil
+        try controller.reconcile()
+        lastCheck = now
+        lastSource = ac
+        lastPolicy = policy
     }
 
-    func refreshLogin() {
-        do { loginEnabled = try login.isEnabled(); loginError = nil }
-        catch { loginEnabled = nil; loginError = error.localizedDescription }
+    // Never discard an older worker's outstanding recovery marker.
+    func checkLegacyRecovery() throws {
+        let marker = dataDirectory.appendingPathComponent("restore-sleep")
+        do {
+            let attributes = try FileManager.default.attributesOfItem(atPath: marker.path)
+            guard attributes[.type] as? FileAttributeType == .typeRegular,
+                  (attributes[.size] as? NSNumber)?.intValue == 0 else {
+                throw ControlError.message(L("Quit the old LidAwake and restore its sleep setting before upgrading."))
+            }
+        } catch let error as CocoaError where error.code == .fileReadNoSuchFile || error.code == .fileNoSuchFile {}
+    }
+
+    func removeLegacyRules() throws -> Bool {
+        try checkLegacyRecovery()
+        guard !legacy.remainingRules.isEmpty else { return false }
+        return try legacy.uninstall()
+    }
+
+    func uninstallApp() throws -> Bool {
+        try checkLegacyRecovery()
+        if sleep.enabled { try sleep.setAwake(false) }
+        let kept = try removeLegacyRules()
+        try sleep.unregister()
+        if login.status == .enabled || login.status == .requiresApproval { try login.unregister() }
+        do { try FileManager.default.removeItem(at: dataDirectory) }
+        catch let error as CocoaError where error.code == .fileNoSuchFile || error.code == .fileReadNoSuchFile {}
+        if let domain = Bundle.main.bundleIdentifier { UserDefaults.standard.removePersistentDomain(forName: domain) }
+        return kept
     }
 
     func snapshot(error: Error? = nil) -> MenuState {
-        var result = MenuState(policy: controller.policy, onAC: onACPower(), setupReady: setup.isInstalled,
-                               loginEnabled: loginEnabled, error: error?.localizedDescription, loginError: loginError)
+        var result = MenuState(policy: controller.policy, onAC: onACPower(), setupReady: sleep.enabled,
+                               error: error?.localizedDescription)
         do { result.awake = try sleep.isAwake() }
         catch { result.awake = nil; result.error = result.error ?? error.localizedDescription }
+        result.external = result.awake == true && !sleep.owned
+        result.connected = !sleep.enabled || sleep.connected
+        result.hasLegacyRule = !legacy.remainingRules.isEmpty
         return result
     }
 }
@@ -102,11 +122,43 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var displayedSymbol: String?
     private var displayedIconDescription: String?
     private var refreshPending = false
+    private let loginQueue = DispatchQueue(label: "local.lidawake.login", qos: .utility)
+    private var loginBusy = false
+    private var loginChecked: TimeInterval?
+    private var loginRetry = false
     private var gate = TerminationGate()
     private var terminating: Bool { gate.terminating }
     private var checkingUpdates = false
     private var powerSource: CFRunLoopSource?
     private var timer: Timer?
+    private var trashOffered = false
+    private var askingAboutTrash = false
+    private var observedBundle: Data?
+
+    private static func trackedURL(_ bookmark: Data?) -> URL? {
+        guard let bookmark else { return nil }
+        var stale = false
+        return try? URL(resolvingBookmarkData: bookmark, options: [.withoutUI, .withoutMounting],
+                                 relativeTo: nil, bookmarkDataIsStale: &stale)
+    }
+
+    private static func inTrash(_ bookmark: Data?) -> Bool {
+        guard let url = trackedURL(bookmark) else { return false }
+        var relation = FileManager.URLRelationship.other
+        do {
+            try FileManager.default.getRelationship(&relation, of: .trashDirectory, in: .userDomainMask, toItemAt: url)
+            return relation == .contains
+        } catch { return false }
+    }
+
+    private func offerTrashCleanup() {
+        guard !trashOffered, !busy, !loginBusy, !gate.locksMenuActions, state.connected else { return }
+        trashOffered = true
+        askingAboutTrash = true
+        defer { askingAboutTrash = false }
+        beginRemoval(trashCleanup: true)
+    }
+
     private var offExternal: Bool {
         get { UserDefaults.standard.bool(forKey: "offExternalOnLidClose") }
         set { UserDefaults.standard.set(newValue, forKey: "offExternalOnLidClose") }
@@ -115,7 +167,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Existing installations keep applying their saved AC/battery choices.
-        UserDefaults.standard.register(defaults: ["offExternalOnLidClose": true, "lidAwakeEnabled": true])
+        UserDefaults.standard.register(defaults: ["offExternalOnLidClose": false, "lidAwakeEnabled": true])
         NSApp.setActivationPolicy(.accessory)
         let menu = NSMenu()
         menu.delegate = self
@@ -127,20 +179,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let timer = Timer(timeInterval: 2, repeats: true) { [weak self] _ in self?.tick() }
         RunLoop.main.add(timer, forMode: .common)
         self.timer = timer
+        let previous = UserDefaults.standard.data(forKey: "installedBundleBookmark")
+        observedBundle = try? Bundle.main.bundleURL.bookmarkData()
+        let previousTrashed = Self.inTrash(previous)
         perform({ runtime in
-            try runtime.sleep.start()
+            try runtime.checkLegacyRecovery()
+            if previousTrashed || !runtime.sleep.enabled { return }
             try runtime.controller.reconcile()
         }, completion: { [weak self] _ in
             guard let self = self else { return }
-            if !self.state.setupReady && !UserDefaults.standard.bool(forKey: "sleepSetupOfferedV2") {
-                UserDefaults.standard.set(true, forKey: "sleepSetupOfferedV2")
+            if self.state.connected {
+                UserDefaults.standard.set(self.observedBundle, forKey: "installedBundleBookmark")
+                if previousTrashed && self.state.setupReady { self.offerTrashCleanup(); return }
+            }
+            if self.state.connected && !self.state.setupReady && !UserDefaults.standard.bool(forKey: "serviceSetupOfferedV1") {
+                UserDefaults.standard.set(true, forKey: "serviceSetupOfferedV1")
                 self.promptSetup()
             }
         })
     }
 
-    // Quit waits for verified restoration. A crash instead closes the worker's
-    // input pipe, which invokes the same cleanup independently of AppKit.
+    // The daemon restores on XPC invalidation if the GUI dies before Quit.
     // A quit during an uninstall waits for the uninstall's outcome (see uninstallApp);
     // the quit after a successful uninstall has nothing to restore and terminates at once.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
@@ -168,14 +227,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                     if !quit { self.gate.cancelQuit() }
                     self.busy = quit
                     sender.reply(toApplicationShouldTerminate: quit)
-                    if !quit { self.updateUI() }
+                    if !quit { self.updateUI(); self.tick() }
                 } else { sender.reply(toApplicationShouldTerminate: true) }
             }
         }
     }
 
     private func perform(_ work: @escaping (AppRuntime) throws -> Void,
-                         showFailure: Bool = false, affectsSleep: Bool = true,
+                         showFailure: Bool = false,
                          completion: ((Error?) -> Void)? = nil) {
         guard !terminating else { return }
         // Polls coalesce; an explicit action (including an admin alert response)
@@ -190,12 +249,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         workQueue.async {
             var failure: Error?
             do { try work(self.runtime) } catch { failure = error }
-            let snapshot = self.runtime.snapshot(error: affectsSleep ? failure : nil)
+            let snapshot = self.runtime.snapshot(error: failure)
             DispatchQueue.main.async {
                 self.pendingOperations -= 1
                 if showFailure { self.pendingUserOperations -= 1 }
                 guard !self.terminating else { return }
+                let previous = self.state
                 self.state = snapshot
+                self.state.loginEnabled = previous.loginEnabled
+                self.state.loginError = previous.loginError
                 self.busy = self.pendingOperations > 0
                 self.updateUI()
                 if showFailure, let failure = failure, failure as? ControlError != .canceled {
@@ -224,12 +286,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func tick() {
-        let blankDisplay = shouldBlankDisplay()
+        guard !gate.locksMenuActions, !askingAboutTrash else { return }
+        if !trashOffered, !busy, !loginBusy, state.connected,
+           !FileManager.default.fileExists(atPath: Bundle.main.bundlePath), Self.inTrash(observedBundle) {
+            offerTrashCleanup()
+            return
+        }
         perform { runtime in
             var failure: Error?
-            do { try runtime.controller.reconcile() } catch { failure = error }
+            do { try runtime.refreshPower() } catch { failure = error }
             // Blanking still matters if a failed restore left the machine awake.
-            if runtime.controller.policy.isEnabled && blankDisplay, try runtime.sleep.isAwake() {
+            if runtime.controller.policy.isEnabled && runtime.sleep.owned, try runtime.sleep.isAwake(),
+               DispatchQueue.main.sync(execute: { !self.gate.locksMenuActions && self.shouldBlankDisplay() }) {
                 _ = try runtime.runner.run("/usr/bin/pmset", ["displaysleepnow"], timeout: 10)
             }
             if let failure = failure { throw failure }
@@ -280,7 +348,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         var entries = [MenuEntry]()
         // A running user operation never dims a row: each action refuses to start while one runs
         // (`pendingUserOperations`), and `operationInFlight` only holds a clicked switch in place.
-        let controlsEnabled = !gate.locksMenuActions
+        let controlsEnabled = !gate.locksMenuActions && state.connected
         let awakeControlsEnabled = controlsEnabled && state.policy.isEnabled
         func item(_ id: String, _ title: String, _ action: Selector? = nil, key: String = "",
                   checked: Bool? = false, enabled: Bool = true, indent: Int = 0, symbol: String? = nil,
@@ -290,7 +358,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                                      state: checkState, enabled: enabled, indentationLevel: indent, style: style, symbol: symbol))
         }
         let source = state.onAC ? L("AC power") : L("Battery")
-        let status = state.awake.map { $0 ? L("Staying awake") : L("Sleep enabled") }
+        let status = state.external ? L("Managed externally") : state.awake.map { $0 ? L("Staying awake") : L("Sleep enabled") }
             ?? L("Sleep status unavailable")
         entries.append(MenuEntry(id: "enabled", title: "LidAwake", action: #selector(toggleEnabled),
                                  keyEquivalent: "e", state: state.policy.isEnabled ? .on : .off,
@@ -306,10 +374,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         entries.append(.separator("display-separator"))
         item("external", L("Turn Off External Display on Lid Close"), #selector(toggleExternal), checked: offExternal, enabled: awakeControlsEnabled)
         entries.append(.separator("setup-separator"))
-        item("setup", state.setupReady ? L("Repair Sleep Setup…") : L("Enable Automatic Sleep Control…"), #selector(setupSleep), enabled: controlsEnabled)
-        item("uninstall-app", L("Uninstall LidAwake…"), #selector(uninstallApp), enabled: controlsEnabled)
+        item("setup", state.setupReady ? L("Repair Sleep Setup…") : L("Enable Automatic Sleep Control…"), #selector(setupSleep), enabled: !gate.locksMenuActions)
+        if state.hasLegacyRule {
+            item("migration", L("Remove Legacy Sleep Rules…"), #selector(cleanLegacy), enabled: controlsEnabled && state.setupReady)
+        }
+        item("uninstall-app", L("Uninstall LidAwake…"), #selector(uninstallApp), enabled: controlsEnabled && !loginBusy)
         entries.append(.separator("login-separator"))
-        item("login", L("Launch at Login"), #selector(toggleLogin), key: "l", checked: state.loginEnabled, enabled: controlsEnabled)
+        item("login", L("Launch at Login"), #selector(toggleLogin), key: "l", checked: state.loginEnabled, enabled: controlsEnabled && !loginBusy)
+        if state.loginError != nil {
+            item("login-error", L("Launch at Login is unavailable"), #selector(showLoginError))
+        }
         entries.append(.separator("about-separator"))
         item("about", L("About LidAwake"), #selector(showAbout))
         item("updates", checkingUpdates ? L("Checking for Updates…") : L("Check for Updates…"), #selector(checkForUpdates), enabled: !checkingUpdates)
@@ -321,7 +395,49 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func quitApp() { NSApp.terminate(nil) }
 
     func menuWillOpen(_ menu: NSMenu) {
-        perform { $0.refreshLogin() }
+        if let checked = loginChecked, ProcessInfo.processInfo.systemUptime - checked < 30 { return }
+        updateLogin(toggle: false)
+    }
+
+    private func updateLogin(toggle: Bool) {
+        guard !gate.locksMenuActions else { return }
+        if loginBusy { loginRetry = !toggle; return }
+        loginBusy = true
+        updateMenu()
+        let login = SMAppService.mainApp
+        loginQueue.async {
+            let result = Result { () -> Bool in
+                if toggle {
+                    if login.status == .enabled { try login.unregister() }
+                    else if login.status == .notRegistered { try login.register() }
+                }
+                if login.status == .requiresApproval {
+                    if toggle { DispatchQueue.main.async { SMAppService.openSystemSettingsLoginItems() } }
+                    throw ControlError.message(L("Approve LidAwake in Login Items & Extensions."))
+                }
+                return login.status == .enabled
+            }
+            DispatchQueue.main.async {
+                self.loginBusy = false
+                guard !self.gate.locksMenuActions else { return }
+                switch result {
+                case .success(let value):
+                    self.state.loginEnabled = value
+                    self.state.loginError = nil
+                    self.loginChecked = ProcessInfo.processInfo.systemUptime
+                case .failure(let error):
+                    self.state.loginEnabled = nil
+                    self.state.loginError = error.localizedDescription
+                    self.loginChecked = nil
+                    if toggle { self.showError(error.localizedDescription) }
+                }
+                self.updateMenu()
+                if self.loginRetry {
+                    self.loginRetry = false
+                    self.updateLogin(toggle: false)
+                }
+            }
+        }
     }
 
     @objc private func toggleEnabled() {
@@ -329,7 +445,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if !state.policy.isEnabled && !state.setupReady {
             promptSetup { [weak self] in self?.toggleEnabled() }
         } else {
-            perform({ try $0.controller.setEnabled(!$0.controller.policy.isEnabled) }, showFailure: true)
+            perform({ try $0.checkLegacyRecovery(); try $0.controller.setEnabled(!$0.controller.policy.isEnabled) }, showFailure: true)
         }
     }
     @objc private func toggleAC() { toggle(onAC: true) }
@@ -339,7 +455,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let enabling = !(onAC ? state.policy.onAC : state.policy.onBattery)
         if enabling && !state.setupReady {
             promptSetup { [weak self] in self?.toggle(onAC: onAC) }
-        } else { perform({ try $0.controller.toggle(onAC: onAC) }, showFailure: true) }
+        } else { perform({ try $0.checkLegacyRecovery(); try $0.controller.toggle(onAC: onAC) }, showFailure: true) }
     }
     @objc private func toggleExternal() {
         guard state.policy.isEnabled && pendingUserOperations == 0 && !terminating else { return }
@@ -354,32 +470,52 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         statusItem.menu?.cancelTracking()
         let alert = NSAlert()
         alert.messageText = L("Let LidAwake manage sleep automatically?")
-        alert.informativeText = L(
-            "One admin approval lets LidAwake switch sleep on AC and battery and restore sleep when you quit or the menu app crashes. Only the two sleep-toggle commands are allowed without a password. Existing LidAwake rules will be narrowed to those commands.")
+        alert.informativeText = L("Approve the signed LidAwake system service in Login Items & Extensions. It manages sleep and restores it if the app closes unexpectedly. No new sudoers rule is created.")
         alert.addButton(withTitle: L("Enable"))
         alert.addButton(withTitle: L("Not Now"))
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         perform({ runtime in
-            try runtime.setup.install()
+            try runtime.checkLegacyRecovery()
+            try runtime.sleep.register()
             try runtime.controller.reconcile()
         }, showFailure: true, completion: { error in if error == nil { afterSuccess?() } })
     }
-    @objc private func uninstallApp() {
-        guard pendingUserOperations == 0 else { return }
+    @objc private func cleanLegacy() {
+        guard pendingUserOperations == 0, !gate.locksMenuActions else { return }
+        let alert = NSAlert()
+        alert.messageText = L("Remove Legacy Sleep Rules…")
+        alert.informativeText = L("Quit older copies first. macOS will ask for approval to remove only recognized LidAwake sudoers rules for this account.")
+        alert.addButton(withTitle: L("Cancel"))
+        alert.addButton(withTitle: L("Remove Sleep Rules"))
+        guard alert.runModal() == .alertSecondButtonReturn else { return }
+        perform({ runtime in
+            _ = try runtime.sleep.isAwake()
+            guard runtime.sleep.enabled else { throw ControlError.message(L("Approve LidAwake in Login Items & Extensions.")) }
+            if try runtime.removeLegacyRules() { throw ControlError.message(L("An unknown or different account’s rule was left untouched.")) }
+        }, showFailure: true)
+    }
+
+    @objc private func uninstallApp() { beginRemoval(trashCleanup: false) }
+
+    private func beginRemoval(trashCleanup: Bool) {
+        guard pendingUserOperations == 0, !loginBusy, state.connected else { return }
         statusItem.menu?.cancelTracking()
         let alert = NSAlert()
-        alert.messageText = L("Uninstall LidAwake?")
-        alert.informativeText = L(
-            "LidAwake restores normal sleep, then removes:\n• its sleep rules /etc/sudoers.d/lidawake-%@ and, if it names this account, /etc/sudoers.d/lidawake (macOS asks for an administrator password)\n• its login item\n• its settings and ~/Library/Application Support/LidAwake\n• the app itself, moved to the Trash\n\nThen LidAwake quits.", "\(getuid())")
-        alert.addButton(withTitle: L("Uninstall"))
+        if trashCleanup {
+            alert.messageText = L("LidAwake was moved to Trash")
+            alert.informativeText = L("Restore sleep and unregister the system service? Settings, login registration and recognized legacy rules will also be removed. Other copies will stay on disk.")
+        } else {
+            alert.messageText = L("Uninstall LidAwake?")
+            alert.informativeText = L("Restore sleep, unregister the system service and login item, remove settings and recognized legacy rules, then move LidAwake to the Trash. This affects all users of the service.")
+        }
         alert.addButton(withTitle: L("Cancel"))
-        guard alert.runModal() == .alertFirstButtonReturn, gate.beginUninstall() else { return }
+        alert.addButton(withTitle: L("Uninstall"))
+        guard alert.runModal() == .alertSecondButtonReturn, gate.beginUninstall() else { return }
         var keptLegacyRule = false
         perform({ runtime in
             do { keptLegacyRule = try runtime.uninstallApp() } catch {
-                // The new worker applies the policy again; its failure shows in the menu status,
-                // never in place of what the uninstall actually did.
-                try? runtime.controller.reconcile()
+                // Keep the original error visible while restoring the previous policy.
+                if runtime.sleep.enabled { try? runtime.controller.reconcile() }
                 throw error
             }
         }, showFailure: true, completion: { [weak self] error in
@@ -388,36 +524,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 self.showError(L("Uninstall was canceled. Nothing was removed."))
             }
             guard error == nil else {
-                // Sleep control was handed back to a new worker; a quit requested meanwhile runs now.
                 if self.gate.endUninstall() { self.restoreSleepThenReply(NSApp) } else { self.updateUI() }
                 return
             }
             if keptLegacyRule {
                 self.showError(L("LidAwake was uninstalled. Left /etc/sudoers.d/lidawake in place because it belongs to another account or has content LidAwake does not recognize."))
             }
+            let originalPath = Bundle.main.bundleURL.standardizedFileURL.path
+            if trashCleanup || Self.inTrash(self.observedBundle) ||
+                Self.trackedURL(self.observedBundle)?.standardizedFileURL.path != originalPath {
+                if self.gate.endUninstall(succeeded: true) { NSApp.reply(toApplicationShouldTerminate: true) }
+                else { NSApp.terminate(nil) }
+                return
+            }
             NSWorkspace.shared.recycle([Bundle.main.bundleURL]) { _, error in
                 DispatchQueue.main.async {
                     if let error = error {
                         self.showError(L("LidAwake was uninstalled, but the app could not be moved to the Trash. Move it to the Trash yourself.\n\n") + error.localizedDescription)
                     }
-                    // Sleep is already restored and the worker stopped by the uninstall.
+                    // Sleep is already restored and the daemon unregistered.
                     if self.gate.endUninstall(succeeded: true) { NSApp.reply(toApplicationShouldTerminate: true) } else { NSApp.terminate(nil) }
                 }
             }
         })
     }
-    @objc private func toggleLogin() {
-        guard pendingUserOperations == 0 else { return }
-        perform({ runtime in
-            do {
-                try runtime.login.setEnabled(!runtime.login.isEnabled())
-                runtime.refreshLogin()
-            } catch {
-                runtime.refreshLogin()
-                throw error
-            }
-        }, showFailure: true, affectsSleep: false)
-    }
+    @objc private func toggleLogin() { updateLogin(toggle: true) }
+    @objc private func showLoginError() { showError(state.loginError ?? L("Unknown error")) }
     @objc private func showSleepError() { showError(state.error ?? L("Unknown error")) }
     private func showError(_ message: String) {
         statusItem.menu?.cancelTracking()
@@ -466,7 +598,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 struct LidAwakeMain {
     static func main() {
         signal(SIGPIPE, SIG_IGN)
-        if CommandLine.arguments.dropFirst() == ["--sleep-worker"] { exit(SleepWorker.run()) }
         let app = NSApplication.shared
         let delegate = AppDelegate()
         app.delegate = delegate

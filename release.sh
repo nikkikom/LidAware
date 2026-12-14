@@ -1,16 +1,106 @@
 #!/bin/bash
-# Build a universal (arm64 + x86_64) LidAwake.app, ad-hoc sign it, and package
-# a drag-to-Applications LidAwake.dmg for distribution (e.g. GitHub Releases).
+# Signed and notarized Apple Silicon distribution.
 set -euo pipefail
 cd "$(dirname "$0")"
 
 APP="LidAwake.app"
-CONTENTS="$APP/Contents"
 DMG="LidAwake.dmg"
 VOLNAME="LidAwake"
 STAGING="dmg-staging"
 
-./scripts/build-app.sh universal
+usage() {
+    echo "Usage: ./release.sh [--setup | --check | --sign-only | --app | --dmg]"
+    echo "Default: build, sign and submit a DMG to Apple. --app submits a zipped app instead."
+    echo "--setup stores validated credentials in Keychain. --check checks access without uploading."
+    echo "--sign-only builds a signed app without submitting it."
+}
+mode="${1:---dmg}"
+if [ "$#" -gt 1 ]; then usage >&2; exit 2; fi
+case "$mode" in
+    --setup|--check|--sign-only|--app|--dmg) ;;
+    --help|-h) usage; exit 0 ;;
+    *) usage >&2; exit 2 ;;
+esac
+test "$(uname -m)" = arm64 || { echo "Requires Apple Silicon" >&2; exit 1; }
+xcrun --find xcstringstool >/dev/null
+xcrun --find notarytool >/dev/null
+xcrun --find stapler >/dev/null
+NOTARY_PROFILE="${NOTARY_PROFILE:-LidAwake}"
+identities=$(security find-identity -v -p codesigning)
+matches=$(printf '%s\n' "$identities" | awk -F '"' -v wanted="${SIGN_IDENTITY:-}" '
+    $2 ~ /^Developer ID Application: / && $3 !~ /CSSMERR/ {
+        split($1, fields, " ")
+        if (wanted == "" || wanted == fields[2] || wanted == $2) print fields[2], $2
+    }')
+if [ -z "$matches" ] || [ "$(printf '%s\n' "$matches" | wc -l)" -ne 1 ]; then
+    echo "Expected one valid Developer ID Application certificate. Set SIGN_IDENTITY to its SHA-1 fingerprint." >&2
+    exit 1
+fi
+SIGN_IDENTITY="${matches%% *}"
+team=$(printf '%s\n' "$matches" | sed -nE 's/.*\(([A-Z0-9]{10})\)$/\1/p')
+test -n "$team" || { echo "Cannot determine Team ID" >&2; exit 1; }
+echo "Team $team · Developer ID $SIGN_IDENTITY"
+if [ "$mode" = --setup ]; then
+    read -r -p "Developer Apple Account email: " apple_id
+    test -n "$apple_id" || exit 2
+    # notarytool prompts securely. Never pass the password in arguments or environment.
+    exec xcrun notarytool store-credentials "$NOTARY_PROFILE" --apple-id "$apple_id" --team-id "$team" --validate
+fi
+if [ "$mode" != --sign-only ]; then
+    if ! xcrun notarytool history --keychain-profile "$NOTARY_PROFILE" --output-format json >/dev/null; then
+        echo "Check network and Keychain profile '$NOTARY_PROFILE'. Run ./release.sh --setup to configure it." >&2
+        exit 1
+    fi
+    echo "Apple notary service accepted profile '$NOTARY_PROFILE'."
+    if [ "$mode" = --check ]; then exit 0; fi
+fi
+
+notarize() {
+    local archive=$1 target=$2 report submission status
+    mkdir -p .build/notary
+    report=$(mktemp .build/notary/submission.XXXXXXXX)
+    echo "Submitting $archive to Apple. Report: $report"
+    if ! xcrun notarytool submit "$archive" --keychain-profile "$NOTARY_PROFILE" --wait --output-format json > "$report"; then
+        echo "Submission failed or was interrupted. Check $report and notarytool history." >&2
+        return 1
+    fi
+    status=$(plutil -extract status raw "$report")
+    submission=$(plutil -extract id raw "$report")
+    echo "Submission $submission: $status"
+    if [ "$status" != Accepted ]; then
+        xcrun notarytool log "$submission" "$report.log.json" --keychain-profile "$NOTARY_PROFILE" || true
+        echo "No ticket attached. See $report and the Apple log if available." >&2
+        return 1
+    fi
+    xcrun stapler staple "$target"
+    xcrun stapler validate "$target"
+    codesign --verify --strict "$target"
+}
+
+./scripts/build-app.sh native
+test "$(lipo -archs "$APP/Contents/MacOS/LidAwake")" = arm64
+codesign --force --options runtime --identifier local.lidawake.helper --timestamp --sign "$SIGN_IDENTITY" "$APP/Contents/MacOS/LidAwakeHelper"
+codesign --force --options runtime --timestamp --sign "$SIGN_IDENTITY" "$APP"
+./scripts/check-build.sh native
+# Verify the same peer requirements that the two XPC endpoints enforce.
+for peer in "$APP" "$APP/Contents/MacOS/LidAwakeHelper"; do
+    identifier=local.lidawake
+    if [ "$peer" != "$APP" ]; then identifier=local.lidawake.helper; fi
+    codesign --verify --strict -R="anchor apple generic and identifier \"$identifier\" and certificate leaf[subject.OU] = \"$team\" and certificate leaf[field.1.2.840.113635.100.6.1.13] exists" "$peer"
+    codesign -dv --verbose=4 "$peer" 2>&1 | grep '^Authority=Developer ID Application:'
+done
+
+
+if [ "$mode" = --sign-only ]; then exit 0; fi
+if [ "$mode" = --app ]; then
+    work=$(mktemp -d)
+    trap 'rm -f "$work/submission.zip"; rmdir "$work"' EXIT
+    ditto -c -k --keepParent "$APP" "$work/submission.zip"
+    notarize "$work/submission.zip" "$APP"
+    spctl -a -t exec -vv "$APP"
+    echo "Notarized $APP"
+    exit 0
+fi
 
 # ---- Styled DMG: gradient background with a drag-to-Applications arrow ----
 WIN_W=620; WIN_H=400          # Finder window content size, in points
@@ -66,22 +156,33 @@ rm -f "$STAGING/.bg" "$STAGING/.bg.swift" "$STAGING/bg1.png" "$STAGING/bg2.png"
 cp -R "$APP" "$STAGING/"
 ln -s /Applications "$STAGING/Applications"
 
-# Detach any same-named volume first — a duplicate (e.g. a previously
-# downloaded LidAwake.dmg left mounted) makes `tell disk "LidAwake"` ambiguous.
-while [ -d "/Volumes/$VOLNAME" ]; do
-    hdiutil detach "/Volumes/$VOLNAME" -force >/dev/null 2>&1 || break
-done
-
+# Only detach the device returned by our own attach operation.
+WORK=$(mktemp -d)
+MOUNT="$WORK/image"
+DEVICE=""
+cleanup() {
+    if [ -n "$DEVICE" ]; then hdiutil detach "$DEVICE" || return 1; fi
+    rm -f "$WORK/attach.plist"
+    if [ -d "$MOUNT" ]; then rmdir "$MOUNT"; fi
+    rmdir "$WORK"
+}
+trap cleanup EXIT
+mkdir "$MOUNT"
 # Writable image so Finder can record the view layout, then compress.
 hdiutil create -volname "$VOLNAME" -srcfolder "$STAGING" \
     -fs HFS+ -format UDRW -ov rw.dmg >/dev/null
-DEVICE=$(hdiutil attach -readwrite -noverify -noautoopen rw.dmg | grep '^/dev/' | head -1 | awk '{print $1}')
-MOUNT="/Volumes/$VOLNAME"
+hdiutil attach -readwrite -noautoopen -mountpoint "$MOUNT" -plist rw.dmg > "$WORK/attach.plist"
+candidate=$(/usr/libexec/PlistBuddy -c 'Print :system-entities:0:dev-entry' "$WORK/attach.plist")
+[[ "$candidate" =~ ^/dev/disk[0-9]+(s[0-9]+)?$ ]] || exit 1
+DEVICE=$candidate
+test -d "$MOUNT/LidAwake.app"
 sleep 1
 
-osascript <<APPLESCRIPT || echo "  (Finder styling skipped — grant Automation access and re-run for the layout)" >&2
+osascript - "$MOUNT" <<APPLESCRIPT || echo "  (Finder styling skipped — grant Automation access and re-run for the layout)" >&2
+on run argv
+set mountedImage to POSIX file (item 1 of argv) as alias
 tell application "Finder"
-    tell disk "$VOLNAME"
+    tell (mountedImage as disk)
         open
         delay 1
         set current view of container window to icon view
@@ -101,12 +202,18 @@ tell application "Finder"
         delay 2
     end tell
 end tell
+end run
 APPLESCRIPT
 
 sync
-hdiutil detach "$DEVICE" >/dev/null || hdiutil detach "$MOUNT" -force >/dev/null
+hdiutil detach "$DEVICE" >/dev/null
+DEVICE=""
 hdiutil convert rw.dmg -format UDZO -imagekey zlib-level=9 -o "$DMG" >/dev/null
 rm -f rw.dmg
 rm -rf "$STAGING"
 
+codesign --timestamp --sign "$SIGN_IDENTITY" "$DMG"
+notarize "$DMG" "$DMG"
+spctl -a -t open --context context:primary-signature -vv "$DMG"
+shasum -a 256 "$DMG" > "$DMG.sha256"
 echo "Built $DMG ($(du -h "$DMG" | cut -f1))"

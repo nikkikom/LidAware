@@ -8,16 +8,23 @@ jobs:
   test-and-build:
     runs-on: macos-latest
     steps:
+      - name: Require macOS 27 and Xcode 27 or later
+        run: |
+          test "$(sw_vers -productVersion | cut -d. -f1)" -ge 27
+          test "$(xcrun --show-sdk-version | cut -d. -f1)" -ge 27
       - uses: actions/checkout@v4
       - name: Check shell scripts
-        run: bash -n build.sh release.sh make-icon.sh scripts/*.sh
+        run: |
+          for file in build.sh release.sh make-icon.sh scripts/*.sh; do
+            bash -n "$file" || exit 1
+          done
       - name: Check UI strings
         run: ./scripts/check-strings.sh
       - name: Run regression tests
         run: swift test
       - name: Verify recovery after process death
         run: ./scripts/test-recovery.sh
-      - name: Build universal app
-        run: ./scripts/build-app.sh universal
+      - name: Build Apple Silicon app
+        run: test "$(uname -m)" = arm64 && ./scripts/build-app.sh native
       - name: Verify bundle and deployment targets
-        run: ./scripts/check-build.sh universal
+        run: ./scripts/check-build.sh native

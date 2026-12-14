@@ -338,16 +338,15 @@ final class SleepControlTests: XCTestCase {
         XCTAssertEqual(controller.policy, SleepPolicy(isEnabled: true, onAC: true, onBattery: false))
     }
 
-    func testUncheckingTheLastConditionOfTheInactiveSourceTurnsOffWithoutASleepWrite() throws {
+    func testUncheckingTheLastConditionOfTheInactiveSourceChecksRestore() throws {
         let sleep = FakeSleep()
-        sleep.failure = ControlError.message("No power command should run")
         var saved: SleepPolicy?
         let controller = PolicyController(policy: SleepPolicy(isEnabled: true, onAC: false, onBattery: true),
                                           sleep: sleep, onACPower: { true }, persist: { saved = $0 })
         try controller.toggle(onAC: false)
         XCTAssertEqual(saved, SleepPolicy(isEnabled: false, onAC: false, onBattery: false))
         XCTAssertEqual(controller.policy, saved)
-        XCTAssertTrue(sleep.writes.isEmpty)
+        XCTAssertEqual(sleep.writes, [false])
     }
 
     func testConditionEditedWhileOffStaysOffEvenWhenNoneIsChecked() throws {
@@ -422,6 +421,38 @@ final class SleepControlTests: XCTestCase {
                 }
             }
         }
+    }
+
+    func testExternalOverrideSurvivesToggleAndQuit() throws {
+        let power = FakePower(), journal = MemoryJournal()
+        power.awake = true
+        power.permissionError = ControlError.message("unexpected probe")
+        let session = try SleepSession(settings: power, journal: journal)
+        for requested in [false, true, false] { try session.setAwake(requested) }
+        try session.stop()
+        XCTAssertTrue(power.awake)
+        XCTAssertTrue(power.writes.isEmpty)
+        XCTAssertFalse(journal.pending)
+    }
+
+    func testReportingFailureDoesNotRejectConfirmedCommands() throws {
+        final class ReportingFailure: PowerSettings {
+            var writes = [Bool]()
+            func read() throws -> Bool { writes.last ?? false }
+            func currentState() throws -> Bool { throw ControlError.message("reporting failed") }
+            func requireAutomaticControl() throws {}
+            func write(_ value: Bool) throws { writes.append(value) }
+        }
+        let power = ReportingFailure()
+        let session = try SleepSession(settings: power, journal: MemoryJournal())
+        var requests = [#"{"operation":"set","awake":true}"#, #"{"operation":"set","awake":false}"#,
+                        #"{"operation":"shutdown"}"#].makeIterator()
+        var replies = [WorkerReply]()
+        let exit = SleepWorker.serve(session: session, receive: { requests.next() }, reply: { replies.append($0) })
+        XCTAssertEqual(exit, 0)
+        XCTAssertEqual(power.writes, [true, false])
+        XCTAssertEqual(replies.count, 4)
+        XCTAssertTrue(replies.allSatisfy { $0.error == nil && $0.awake == nil })
     }
 
     func testWorkerRestoresOnParentEOF() throws {

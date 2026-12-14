@@ -1,3 +1,4 @@
+@testable import LidAwakeCore
 import Foundation
 
 public final class LoginItems {
@@ -27,8 +28,9 @@ public final class LoginItems {
         }
         _ = try execute(enabled ? """
         tell application "System Events"
-            delete (login items whose name is "LidAwake")
-            make login item at end with properties {path:appPath, hidden:true}
+            if (count of (login items whose path is appPath)) is 0 then
+                make login item at end with properties {path:appPath, hidden:true}
+            end if
         end tell
         """ : """
         tell application "System Events"

@@ -92,6 +92,10 @@ public final class InProcessAppleScriptRunner: AppleScriptRunning {
     public init() {}
 
     public func run(_ source: String) throws -> String {
+        // AppKit never waits synchronously for the control queue.
+        if !Thread.isMainThread {
+            return try DispatchQueue.main.sync { try self.run(source) }
+        }
         var failure: NSDictionary?
         // The Swift annotation says non-optional; a failed script returns nil.
         let result: NSAppleEventDescriptor? = NSAppleScript(source: source)?.executeAndReturnError(&failure)

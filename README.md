@@ -19,9 +19,9 @@ A focused, closed-lid alternative to **Amphetamine** / **Caffeine**.
 - **LidAwake switch** — pause or resume sleep prevention without clearing your AC, battery, or display preferences. The choice survives relaunches.
 - ☕ / 🌙 **menu bar status** — staying awake vs. sleep enabled, at a glance.
 - **Per power source** — independent AC and battery policies; auto-applied on plug/unplug.
-- **Screen off when closed** — blanks the internal panel on lid close, and the external monitor too (uncheck the toggle to keep clamshell mode and leave the external on).
-- **Launch at Login** (`⌘L`) — starts the installed copy, including outside `/Applications`.
-- **Sleep restoration** — quitting restores the app's sleep override; a background worker also restores it if the menu app crashes.
+- **Screen off when closed** — requests display sleep when the lid closes. With an external monitor attached, this is opt-in. Existing explicit preferences are preserved.
+- **Launch at Login** (`⌘L`) — starts the installed copy, using SMAppService.mainApp.
+- **Sleep restoration** — quitting restores the app's sleep override; the system daemon also restores it if the menu app crashes.
 - **Manual update checks** — “Check for Updates…” checks [GitHub Releases](https://github.com/TurboKach/LidAwake/releases) and offers the newer release page.
 - **Developer credits** — “About LidAwake” credits [TurboKach](https://github.com/TurboKach) and links to the source.
 - Readable live status below the master switch, e.g. *“Sleep enabled · Battery”*.
@@ -35,8 +35,7 @@ restores sleep, stops LidAwake's display blanking, and dims the dependent contro
 keeping their selections. Setup, login, and update actions remain available. The master is
 on only while at least one condition is on: switching off the last one turns the master off,
 and turning the master on with none on switches both on. A fresh install starts with the
-master off and both conditions on. Existing installs retain their saved power-source choices, and a setup
-that keeps the Mac awake today stays that way after the upgrade.
+master off and both conditions on. Existing installs retain their saved power-source choices, which take effect after approval of the new service.
 
 ## How it works
 
@@ -45,9 +44,13 @@ value, so LidAwake watches power changes and applies your per-source policy itse
 status it shows comes from the `IOPMrootDomain` registry entry, which needs no process
 launch. Decisions and the check after each write use `pmset -g` (on macOS 27, where that
 output no longer lists `SleepDisabled`, the registry value instead). A write returns only
-once the kernel has applied it. A
-single background worker owns these writes. On lid close it runs `pmset displaysleepnow` to blank the internal screen — and the external one
-too, unless you keep clamshell mode on. Requires **macOS 12+**.
+once the kernel has applied it. One signed LaunchDaemon owns the system-wide setting.
+Its XPC service accepts the signed app from the same Developer ID team and checks
+the active console account. The interface only exposes status, enable, restore, and
+preparation for removal. A two-second registry check and power notifications handle
+changes. With stable readings a full reconciliation runs once per minute.
+An existing override without a recovery marker stays under external control.
+Requires **macOS 27+ and Apple Silicon**.
 
 > [!NOTE]
 > Keeping a Mac awake lid-closed in a bag can get warm and drain the battery. Keep it
@@ -56,42 +59,31 @@ too, unless you keep clamshell mode on. Requires **macOS 12+**.
 ## Install
 
 1. Download `LidAwake.dmg` from [Releases](../../releases), open it, drag **LidAwake** → **Applications**.
-2. It's unsigned, so the first launch is Gatekeeper-blocked. Either:
-   - Open it → click **Done** (*not* Move to Trash) → **System Settings → Privacy & Security → Open Anyway**, or
-   - run `xattr -dr com.apple.quarantine /Applications/LidAwake.app`
+2. For new signed releases, verify the publisher in macOS and compare the DMG with
+   its published SHA-256 and GitHub attestation. If Gatekeeper blocks a download,
+   keep quarantine enabled and build from reviewed source instead.
 
-**First run** offers a scoped passwordless rule at `/etc/sudoers.d/lidawake-<your UID>`
-(the administrator password dialog explains this in LidAwake's own words, English or Russian).
-It allows exactly `/usr/bin/pmset -a disablesleep 0` and `... disablesleep 1`, validated
-with `visudo`. Setup is required before enabling keep-awake so crash recovery can restore
-sleep without a password prompt. “Not Now” leaves keep-awake unavailable; setup remains
-accessible from the menu. “Repair Sleep Setup…” also migrates the old wildcard rule,
-preserving its account while narrowing its permissions.
+**First run.** Quit every older copy first. Run the signed app from /Applications.
+Choose Enable Automatic Sleep Control and approve LidAwake under System Settings →
+General → Login Items & Extensions. Approval of the background service and Launch at
+Login are independent. If the service is disabled, enable it again before using sleep control.
 
-The app's texts live in `Localization/Localizable.xcstrings`. LidAwake follows the system
-language or the per-app language set in System Settings, and shows English for any other
-language. A new language is a new set of values in that catalog.
+**Upgrade.** No new sudoers entries are created. If the menu shows Remove Legacy Sleep
+Rules, approve the new service first, then choose that command. The one-time migration
+requests administrator approval for matching rules only. Unknown rules are retained.
+If the old user journal still records an outstanding restore, use the old version to
+restore sleep and quit before upgrading. Check for duplicate legacy login items in
+System Settings. The new login switch only manages the SMAppService registration.
 
-Quit the old app before running an updated copy. Only one new LidAwake session can own
-sleep control at a time. Avoid using another `disablesleep` manager concurrently.
+**Recovery.** The daemon journals its own changes under /private/var/db/local.lidawake.
+It attempts restoration on XPC disconnect and on startup, including at boot when approved
+and accessible. A revoked or missing service cannot guarantee recovery. Avoid concurrent
+power managers. Two writes of the same global value are indistinguishable.
 
-If restoring sleep fails, Quit offers to stay open and repair setup. If the menu app
-crashes, the worker restores sleep independently. If both processes die, or permission
-is revoked, a private recovery marker survives and restoration is retried on next launch.
-This cannot guarantee immediate restoration after both processes fail. The menu reports
-failed changes and unavailable status instead of treating a failed read as sleep enabled.
-
-To uninstall, choose “Uninstall LidAwake…” from the menu. It restores sleep, removes
-`/etc/sudoers.d/lidawake-<uid>` and the legacy `/etc/sudoers.d/lidawake` after one admin
-prompt (the legacy rule only if it names your account; otherwise it is left in place and
-LidAwake says so), turns off Launch at Login, deletes its settings and
-`~/Library/Application Support/LidAwake`, moves the app to the Trash, and quits. Canceling
-the admin prompt removes nothing; if a step fails, LidAwake stops there and lists what remains.
-
-To uninstall manually instead, quit LidAwake first, confirm sleep is enabled, then remove its rule with
-`sudo rm "/etc/sudoers.d/lidawake-$(id -u)"`. An older installation may also have
-`/etc/sudoers.d/lidawake`; remove that only if it is no longer used by another account.
-If necessary, restore sleep manually with `sudo pmset -a disablesleep 0`.
+**Uninstall.** Use Uninstall LidAwake to restore sleep, remove recognized legacy rules,
+unregister the daemon and login item, and remove local settings and the application.
+Unregistering the daemon affects the whole Mac. Dragging to Trash cannot guarantee
+cleanup. If the app is already gone, reinstall a signed copy and use its uninstall menu.
 
 ## Build
 
@@ -99,21 +91,25 @@ If necessary, restore sleep manually with `sudo pmset -a disablesleep 0`.
 ./build.sh                 # compile + bundle + install to /Applications
 ./build.sh --no-install    # build a local app without installing
 swift test                # regression tests with simulated power settings
-./release.sh              # universal (arm64 + Intel) LidAwake.dmg
-./scripts/check-build.sh universal  # verify the universal bundle and macOS 12 target
+./release.sh --setup      # one-time local Keychain setup, see docs/release.md
+./release.sh --check      # preflight without uploading
+./release.sh --sign-only  # signed arm64 app
+./release.sh --app        # notarize and staple the standalone arm64 app
+./release.sh --dmg        # notarize and staple a signed arm64 DMG
+./scripts/check-build.sh native  # verify architecture and macOS 27 target
 ```
 
 Building the app needs full Xcode, not only the Command Line Tools, because the build
 compiles the String Catalog with `xcrun xcstringstool`.
 
-Both build paths use `Package.swift` for the macOS 12 deployment target and `Info.plist`
+Both build paths use `Package.swift` for the macOS 27 deployment target and `Info.plist`
 for bundle metadata. Before publishing a new release, increment `CFBundleShortVersionString`
 and `CFBundleVersion` in `Info.plist`; use a corresponding GitHub release tag such as
 `v1.2.0`. The update checker compares numeric stable versions, accepts an optional `v`
 prefix, and never downloads or installs anything automatically. It contacts GitHub only
 when you choose “Check for Updates…”.
 
-The macOS CI workflow runs regression tests and verifies both architectures. See
+The macOS CI workflow runs regression tests and verifies Apple Silicon builds. See [release setup](docs/release.md). See
 [manual validation](docs/testing.md) for checks that require a real MacBook and displays.
 The keep-awake lease integration in `docs/prompts/` remains a future feature.
 

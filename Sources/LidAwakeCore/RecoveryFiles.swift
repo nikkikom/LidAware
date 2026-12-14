@@ -5,11 +5,11 @@ final class SessionLock {
     private let descriptor: Int32
     init(path: String) throws {
         // Keep the inode: unlinking a locked file would allow a second writer.
-        descriptor = open(path, O_RDONLY | O_CREAT | O_NOFOLLOW | O_CLOEXEC, 0o444)
+        descriptor = open(path, O_RDONLY | O_CREAT | O_NONBLOCK | O_NOFOLLOW | O_CLOEXEC, 0o444)
         guard descriptor >= 0 else { throw ControlError.message("Could not open the sleep session lock.") }
         var info = stat()
         guard fstat(descriptor, &info) == 0, info.st_mode & S_IFMT == S_IFREG,
-              info.st_nlink == 1, flock(descriptor, LOCK_EX | LOCK_NB) == 0 else {
+              info.st_mode & 0o222 == 0, info.st_nlink == 1, flock(descriptor, LOCK_EX | LOCK_NB) == 0 else {
             close(descriptor)
             throw ControlError.message("Another LidAwake session is running or recovering sleep. Close it and try again.")
         }

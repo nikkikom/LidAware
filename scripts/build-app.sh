@@ -11,7 +11,7 @@ case "$MODE" in
 esac
 
 BUILD_ARGS=(--disable-sandbox --cache-path .build/cache --config-path .build/config --security-path .build/security --scratch-path ".build/$MODE" --configuration release)
-# Package.swift defines macOS 12 for both architectures.
+# Package.swift defines macOS 27 for both architectures.
 export CLANG_MODULE_CACHE_PATH="$PWD/.build/module-cache"
 export SWIFTPM_MODULECACHE_OVERRIDE="$PWD/.build/module-cache"
 swift build "${BUILD_ARGS[@]}" ${ARCH_ARGS[@]+"${ARCH_ARGS[@]}"}
@@ -19,11 +19,14 @@ BIN_DIR=$(swift build "${BUILD_ARGS[@]}" ${ARCH_ARGS[@]+"${ARCH_ARGS[@]}"} --sho
 
 APP="LidAwake.app"
 rm -rf "$APP"
-mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+mkdir -p "$APP/Contents/Library/LaunchDaemons" "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN_DIR/LidAwake" "$APP/Contents/MacOS/LidAwake"
+cp "$BIN_DIR/LidAwakeHelper" "$APP/Contents/MacOS/LidAwakeHelper"
+cp scripts/local.lidawake.helper.plist "$APP/Contents/Library/LaunchDaemons/"
 cp Info.plist "$APP/Contents/Info.plist"
 cp AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 xcrun xcstringstool compile Localization/Localizable.xcstrings --output-directory "$APP/Contents/Resources"
+codesign --force --identifier local.lidawake.helper --sign - "$APP/Contents/MacOS/LidAwakeHelper"
 codesign --force --sign - "$APP"
 codesign --verify --strict "$APP"
 echo "Built $APP"

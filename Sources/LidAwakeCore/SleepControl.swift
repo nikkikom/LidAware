@@ -18,17 +18,25 @@ extension PowerSettings {
     func currentState() throws -> Bool { try read() }
 }
 
+enum ProbeConflict: Error { case externalOverride }
+
 final class PMSet: PowerSettings {
     let runner: CommandRunning
-    let setup: PrivilegeSetup
+    private let permissionCheck: () throws -> Void
+    private let apply: (Bool) throws -> Void
     private let registryState: () throws -> Bool
     private let settleTimeout: TimeInterval
 
-    init(runner: CommandRunning, setup: PrivilegeSetup,
+    init(runner: CommandRunning, permissionCheck: @escaping () throws -> Void = {},
+         apply: ((Bool) throws -> Void)? = nil,
          registryState: @escaping () throws -> Bool = PMSet.registrySleepDisabled,
          settleTimeout: TimeInterval = 2) {
         self.runner = runner
-        self.setup = setup
+        self.permissionCheck = permissionCheck
+        self.apply = apply ?? { awake in
+            guard geteuid() == 0 else { throw ControlError.message("Sleep changes require the system service.") }
+            _ = try runner.run("/usr/bin/pmset", ["-a", "disablesleep", awake ? "1" : "0"], timeout: 10)
+        }
         self.registryState = registryState
         self.settleTimeout = settleTimeout
     }
@@ -44,7 +52,7 @@ final class PMSet: PowerSettings {
         let output = try runner.run("/usr/bin/pmset", ["-g"], timeout: 10).stdout
         do { return try Self.parse(output) }
         catch {
-            guard !output.contains("SleepDisabled") else { throw error }
+            guard !output.split(separator: "\n").contains(where: { $0.split(whereSeparator: { $0.isWhitespace }).first == "SleepDisabled" }) else { throw error }
             return try registryState()
         }
     }
@@ -64,51 +72,22 @@ final class PMSet: PowerSettings {
     }
 
     static func parse(_ output: String) throws -> Bool {
-        let matches = output.split(separator: "\n").compactMap { line -> Bool? in
-            let fields = line.split(whereSeparator: { $0.isWhitespace })
-            guard fields.count == 2, fields[0] == "SleepDisabled" else { return nil }
-            return fields[1] == "1" ? true : (fields[1] == "0" ? false : nil)
+        let matches = output.split(separator: "\n").map { $0.split(whereSeparator: { $0.isWhitespace }) }
+            .filter { $0.first == "SleepDisabled" }
+        guard matches.count == 1, matches[0].count == 2, ["0", "1"].contains(String(matches[0][1])) else {
+            throw ControlError.message("Could not read the current sleep setting.")
         }
-        guard matches.count == 1 else { throw ControlError.message("Could not read the current sleep setting.") }
-        return matches[0]
+        return matches[0][1] == "1"
     }
 
-    func requireAutomaticControl() throws {
-        guard setup.isInstalled else {
-            throw ControlError.message("Enable or repair Sleep Setup before turning on keep-awake.")
-        }
-        try probeRule()
-    }
-
-    /// `sudo -l` succeeds for any command once an admin account has any NOPASSWD rule,
-    /// so prove the rule by running the commands. Both directions are needed: the rule must also
-    /// allow the restore. Writing the current value changes nothing; the opposite value is
-    /// written only when that is sleep-preventing (0 -> 1 -> 0), because writing 0 could put the
-    /// Mac to sleep while something else holds it awake. Starting from 0 the order also leaves
-    /// the setting unchanged when the rule is one-sided: a denied 1 changes nothing, and a
-    /// restore to 0 is only attempted after 0 was proven.
-    func probeRule() throws {
-        let current = try read()
-        try sudoWrite(current)
-        guard !current else { return }
-        do { try sudoWrite(true) } catch {
-            _ = try? sudoWrite(false)
-            throw error
-        }
-        try write(false)
-    }
-
-    private func sudoWrite(_ awake: Bool) throws {
-        // -k ignores cached admin authentication; recovery must work without it.
-        _ = try runner.run("/usr/bin/sudo", ["-n", "-k", "/usr/bin/pmset", "-a", "disablesleep", awake ? "1" : "0"], timeout: 10)
-    }
+    func requireAutomaticControl() throws { try permissionCheck() }
 
     /// configd hands the value to the kernel after `pmset` returns, so the registry can lag.
     /// Wait until it shows `awake`; with no registry value there is nothing to wait for.
     private func settle(_ awake: Bool) throws {
-        let deadline = Date().addingTimeInterval(settleTimeout)
+        let deadline = ProcessInfo.processInfo.systemUptime + settleTimeout
         while let state = try? registryState(), state != awake {
-            guard Date() < deadline else { throw Self.notApplied }
+            guard ProcessInfo.processInfo.systemUptime < deadline else { throw Self.notApplied }
             Thread.sleep(forTimeInterval: 0.02)
         }
     }
@@ -116,7 +95,7 @@ final class PMSet: PowerSettings {
     private static let notApplied = ControlError.message("macOS did not apply the sleep setting. Try Repair Sleep Setup.")
 
     func write(_ awake: Bool) throws {
-        try sudoWrite(awake)
+        try apply(awake)
         try settle(awake)
         guard try read() == awake else { throw Self.notApplied }
     }
@@ -133,7 +112,7 @@ protocol RecoveryJournal {
 final class SleepSession: SleepControlling {
     private let settings: PowerSettings
     private let journal: RecoveryJournal
-    private var ownsOverride: Bool
+    private(set) var ownsOverride: Bool
     private var needsRecovery: Bool
 
     init(settings: PowerSettings, journal: RecoveryJournal) throws {
@@ -155,30 +134,43 @@ final class SleepSession: SleepControlling {
     func setAwake(_ awake: Bool) throws {
         try recover()
         let current = try settings.read()
-        if awake {
-            // Check both directions before accepting ownership, even if already awake.
-            if !ownsOverride {
-                // The probe can leave sleep disabled (0 -> 1 -> 0), so commit the journal first.
-                try journal.save(true)
-                do { try settings.requireAutomaticControl() } catch {
-                    releaseClaim(startedAwake: current)
-                    throw error
-                }
-                ownsOverride = true
-            }
-            if !current { try settings.write(true) }
-        } else {
-            if current { try settings.write(false) }
-            if ownsOverride { try journal.save(false) }
-            ownsOverride = false
+        guard awake else {
+            if ownsOverride { try stop() }
+            return
         }
-    }
-
-    /// A rejected probe hands the claim back. Keep it only if the probe left sleep disabled
-    /// from a 0 start (or that cannot be told), because restoring that is now owed.
-    private func releaseClaim(startedAwake: Bool) {
-        if !startedAwake, (try? settings.read()) != false { ownsOverride = true; return }
-        if (try? journal.save(false)) == nil { ownsOverride = true }
+        // A pre-existing override belongs to someone else. Never probe or journal it.
+        guard !current else { return }
+        if !ownsOverride {
+            try journal.save(true)
+            ownsOverride = true
+            needsRecovery = true
+            do {
+                guard try !settings.read() else {
+                    try journal.save(false)
+                    ownsOverride = false
+                    needsRecovery = false
+                    return
+                }
+                try settings.requireAutomaticControl()
+            } catch ProbeConflict.externalOverride {
+                try journal.save(false)
+                ownsOverride = false
+                needsRecovery = false
+                return
+            } catch {
+                if (try? settings.read()) == false, (try? journal.save(false)) != nil {
+                    ownsOverride = false
+                    needsRecovery = false
+                }
+                throw error
+            }
+            guard try !settings.read() else {
+                throw ControlError.message("Sleep state changed during setup. Retrying recovery.")
+            }
+        }
+        needsRecovery = true
+        try settings.write(true)
+        needsRecovery = false
     }
 
     func stop() throws {
@@ -205,7 +197,7 @@ public struct SleepPolicy: Codable, Equatable {
 }
 
 /// Policy preferences commit only after a successful change for the active source.
-/// Inactive-source edits never touch the current global setting.
+/// Disabling the last condition always checks for a pending restore.
 public final class PolicyController {
     public private(set) var policy: SleepPolicy
     private let sleep: SleepControlling
@@ -236,7 +228,7 @@ public final class PolicyController {
         if onAC { candidate.onAC.toggle() } else { candidate.onBattery.toggle() }
         let wasEnabled = candidate.isEnabled
         if !candidate.onAC && !candidate.onBattery { candidate.isEnabled = false }
-        if wasEnabled && onACPower() == onAC {
+        if wasEnabled && (!candidate.isEnabled || onACPower() == onAC) {
             try sleep.setAwake(candidate.desired(onACPower: onAC))
         }
         policy = candidate

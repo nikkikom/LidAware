@@ -1,54 +1,6 @@
 {
   "sourceLanguage": "en",
   "strings": {
-    "\n\nRemove them manually (for files in /etc/sudoers.d, run “sudo rm <path>” in Terminal), or fix the cause and choose Uninstall LidAwake… again.\n\n": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "\n\nRemove them manually (for files in /etc/sudoers.d, run “sudo rm <path>” in Terminal), or fix the cause and choose Uninstall LidAwake… again.\n\n"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "\n\nУдалите их вручную (для файлов в /etc/sudoers.d выполните в Терминале «sudo rm <путь>») или устраните причину и снова выберите «Удалить LidAwake…».\n\n"
-          }
-        }
-      }
-    },
-    " Nothing else was removed, but Launch at Login is now off; turn it back on from the menu.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": " Nothing else was removed, but Launch at Login is now off; turn it back on from the menu."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": " Больше ничего не удалено, но запуск при входе теперь выключен; включите его снова в меню."
-          }
-        }
-      }
-    },
-    " Nothing was removed.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": " Nothing was removed."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": " Ничего не было удалено."
-          }
-        }
-      }
-    },
     "AC power": {
       "localizations": {
         "en": {
@@ -305,38 +257,6 @@
         }
       }
     },
-    "LidAwake needs an administrator to install its sleep rule.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "LidAwake needs an administrator to install its sleep rule."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "LidAwake нужно разрешение администратора, чтобы установить правило управления сном."
-          }
-        }
-      }
-    },
-    "LidAwake needs an administrator to remove its sleep rule.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "LidAwake needs an administrator to remove its sleep rule."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "LidAwake нужно разрешение администратора, чтобы удалить правило управления сном."
-          }
-        }
-      }
-    },
     "LidAwake needs attention": {
       "localizations": {
         "en": {
@@ -349,54 +269,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "LidAwake требует внимания"
-          }
-        }
-      }
-    },
-    "LidAwake restores normal sleep, then removes:\n• its sleep rules /etc/sudoers.d/lidawake-%@ and, if it names this account, /etc/sudoers.d/lidawake (macOS asks for an administrator password)\n• its login item\n• its settings and ~/Library/Application Support/LidAwake\n• the app itself, moved to the Trash\n\nThen LidAwake quits.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "LidAwake restores normal sleep, then removes:\n• its sleep rules /etc/sudoers.d/lidawake-%@ and, if it names this account, /etc/sudoers.d/lidawake (macOS asks for an administrator password)\n• its login item\n• its settings and ~/Library/Application Support/LidAwake\n• the app itself, moved to the Trash\n\nThen LidAwake quits."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "LidAwake восстановит обычный сон, затем удалит:\n• свои правила сна /etc/sudoers.d/lidawake-%@ и, если оно указывает эту учётную запись, /etc/sudoers.d/lidawake (macOS запросит пароль администратора)\n• свой объект входа\n• свои настройки и ~/Library/Application Support/LidAwake\n• само приложение — оно будет перемещено в Корзину\n\nЗатем LidAwake завершит работу."
-          }
-        }
-      }
-    },
-    "LidAwake was not uninstalled.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "LidAwake was not uninstalled."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "LidAwake не удалён."
-          }
-        }
-      }
-    },
-    "LidAwake was only partly uninstalled. These items remain:\n": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "LidAwake was only partly uninstalled. These items remain:\n"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "LidAwake удалён не полностью. Остались:\n"
           }
         }
       }
@@ -477,22 +349,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "При питании от батареи"
-          }
-        }
-      }
-    },
-    "One admin approval lets LidAwake switch sleep on AC and battery and restore sleep when you quit or the menu app crashes. Only the two sleep-toggle commands are allowed without a password. Existing LidAwake rules will be narrowed to those commands.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "One admin approval lets LidAwake switch sleep on AC and battery and restore sleep when you quit or the menu app crashes. Only the two sleep-toggle commands are allowed without a password. Existing LidAwake rules will be narrowed to those commands."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Однократное подтверждение администратора позволит переключать сон при смене питания и восстанавливать его при выходе или сбое приложения. Без пароля разрешены только две команды переключения сна. Старые правила LidAwake будут ограничены этими командами."
           }
         }
       }
@@ -813,6 +669,198 @@
           "stringUnit": {
             "state": "translated",
             "value": "У вас версия %@."
+          }
+        }
+      }
+    },
+    "Launch at Login is unavailable": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Launch at Login is unavailable"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Автозапуск недоступен"
+          }
+        }
+      }
+    },
+    "Remove Sleep Rules": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove Sleep Rules"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удалить правила сна"
+          }
+        }
+      }
+    },
+    "Managed externally": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Managed externally"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Управляет другая программа"
+          }
+        }
+      }
+    },
+    "LidAwake was moved to Trash": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LidAwake was moved to Trash"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LidAwake перемещено в Корзину"
+          }
+        }
+      }
+    },
+    "Quit the old LidAwake and restore its sleep setting before upgrading.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quit the old LidAwake and restore its sleep setting before upgrading."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Закройте предыдущую версию LidAwake и восстановите сон перед обновлением."
+          }
+        }
+      }
+    },
+    "Remove Legacy Sleep Rules…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove Legacy Sleep Rules…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удалить старые правила сна…"
+          }
+        }
+      }
+    },
+    "Approve LidAwake in Login Items & Extensions.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Approve LidAwake in Login Items & Extensions."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Разрешите LidAwake в разделе «Объекты входа и расширения»."
+          }
+        }
+      }
+    },
+    "Approve the signed LidAwake system service in Login Items & Extensions. It manages sleep and restores it if the app closes unexpectedly. No new sudoers rule is created.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Approve the signed LidAwake system service in Login Items & Extensions. It manages sleep and restores it if the app closes unexpectedly. No new sudoers rule is created."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Разрешите подписанную системную службу LidAwake в разделе «Объекты входа и расширения». Служба управляет сном и восстанавливает его при сбое приложения. Новое правило sudoers не создаётся."
+          }
+        }
+      }
+    },
+    "Quit older copies first. macOS will ask for approval to remove only recognized LidAwake sudoers rules for this account.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quit older copies first. macOS will ask for approval to remove only recognized LidAwake sudoers rules for this account."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сначала закройте старые версии. macOS запросит разрешение удалить только известные правила sudoers LidAwake для вашей учётной записи."
+          }
+        }
+      }
+    },
+    "An unknown or different account’s rule was left untouched.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An unknown or different account’s rule was left untouched."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Неизвестное правило или правило другой учётной записи оставлено без изменений."
+          }
+        }
+      }
+    },
+    "Restore sleep and unregister the system service? Settings, login registration and recognized legacy rules will also be removed. Other copies will stay on disk.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore sleep and unregister the system service? Settings, login registration and recognized legacy rules will also be removed. Other copies will stay on disk."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Восстановить сон и отменить регистрацию службы? Настройки, автозапуск и известные старые правила также будут удалены. Другие копии останутся на диске."
+          }
+        }
+      }
+    },
+    "Restore sleep, unregister the system service and login item, remove settings and recognized legacy rules, then move LidAwake to the Trash. This affects all users of the service.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore sleep, unregister the system service and login item, remove settings and recognized legacy rules, then move LidAwake to the Trash. This affects all users of the service."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Восстановить сон, отключить системную службу и автозапуск, удалить настройки и известные старые правила, затем переместить LidAwake в Корзину. Это затронет всех пользователей службы."
           }
         }
       }

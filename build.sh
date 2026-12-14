@@ -1,12 +1,12 @@
 #!/bin/bash
-# Build a macOS 12+ app and optionally install it to /Applications.
+# Build a macOS 27+ app and optionally install it to /Applications.
 set -euo pipefail
 cd "$(dirname "$0")"
 case "${1:-}" in
     ""|--no-install) ;;
     *) echo "Usage: $0 [--no-install]" >&2; exit 2 ;;
 esac
-./scripts/build-app.sh native
+./release.sh --sign-only
 if [ "${1:-}" = --no-install ]; then exit 0; fi
 
 DEST="/Applications/LidAwake.app"

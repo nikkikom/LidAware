@@ -19,6 +19,9 @@ final class FilePower: PowerSettings {
     }
     func write(_ awake: Bool) throws {
         try (awake ? "1" : "0").write(to: path, atomically: true, encoding: .utf8)
+        if awake && ProcessInfo.processInfo.environment["LIDAWAKE_TEST_BOTH_DIE"] == "1" {
+            kill(getpid(), SIGKILL)
+        }
         if awake { Thread.sleep(forTimeInterval: 0.4) }
     }
 }
@@ -40,6 +43,16 @@ if mode == "--sleep-worker" {
 }
 let client = SleepWorkerClient(executable: URL(fileURLWithPath: CommandLine.arguments[0]))
 try client.start()
+if mode == "recover-only" {
+    try client.stop()
+    exit(0)
+}
+if mode == "both-die" {
+    do { try client.setAwake(true); exit(2) } catch {
+        guard try FilePower(directory: directory).read() else { exit(3) }
+        kill(getpid(), SIGKILL)
+    }
+}
 if mode == "crash-during-write" || mode == "crash-during-probe" {
     DispatchQueue.global().asyncAfter(deadline: .now() + 0.15) { kill(getpid(), SIGKILL) }
 }

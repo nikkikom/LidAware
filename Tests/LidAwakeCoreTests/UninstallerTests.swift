@@ -38,7 +38,7 @@ final class UninstallerTests: XCTestCase {
     @discardableResult
     private func run(_ login: FakeLogin) throws -> Bool {
         try Uninstaller(login: login, rules: setup, dataDirectory: data).run(
-            stopSleep: { stops += 1 }, resumeSleep: { resumes += 1 }, removeSettings: { settingsRemoved = true })
+            requireSession: {}, verifyRestored: true, stopSleep: { stops += 1 }, resumeSleep: { resumes += 1 }, removeSettings: { settingsRemoved = true })
     }
     private var legacy: String { directory.appendingPathComponent("lidawake").path }
 
@@ -50,6 +50,35 @@ final class UninstallerTests: XCTestCase {
         XCTAssertEqual(setup.remainingRules, [setup.path, legacy], file: file, line: line)
         XCTAssertTrue(FileManager.default.fileExists(atPath: data.path), file: file, line: line)
         XCTAssertFalse(settingsRemoved, file: file, line: line)
+    }
+
+    func testNoSessionCannotUninstall() throws {
+        let login = FakeLogin(enabled: true)
+        let uninstaller = Uninstaller(login: login, rules: setup, dataDirectory: data)
+        XCTAssertThrowsError(try uninstaller.run(requireSession: { throw ControlError.message("busy") },
+            verifyRestored: false, stopSleep: { XCTFail() }, resumeSleep: { XCTFail() }, removeSettings: { XCTFail() }))
+        XCTAssertTrue(login.enabled)
+        XCTAssertTrue(runner.scripts.isEmpty)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: data.path))
+    }
+
+    func testExplicitRuleOnlyCleanupLeavesLoginAndData() throws {
+        let login = FakeLogin(enabled: true)
+        login.failsToDisable = true
+        runner.respond = { [setup, legacy] _ in
+            try FileManager.default.removeItem(atPath: setup!.path)
+            try FileManager.default.removeItem(atPath: legacy)
+            return CommandOutput()
+        }
+        let uninstaller = Uninstaller(login: login, rules: setup, dataDirectory: data)
+        XCTAssertThrowsError(try uninstaller.run(requireSession: {}, verifyRestored: false,
+            allowRuleOnly: { _ in true }, stopSleep: { self.stops += 1 }, resumeSleep: {}, removeSettings: { XCTFail() })) {
+            guard case Uninstaller.Failure.incomplete = $0 else { return XCTFail("\($0)") }
+        }
+        XCTAssertEqual(stops, 1)
+        XCTAssertTrue(setup.remainingRules.isEmpty)
+        XCTAssertTrue(login.enabled)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: data.path))
     }
 
     func testLoginItemFailureAbortsBeforeAnythingIsTouched() {

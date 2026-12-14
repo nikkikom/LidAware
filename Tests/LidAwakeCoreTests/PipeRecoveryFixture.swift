@@ -1,8 +1,12 @@
+// Legacy pipe harness for recovery tests only. Not included in either executable.
+#if !RECOVERY_TEST
+@testable import LidAwakeCore
+#endif
 import Foundation
 import Darwin
 
 struct WorkerRequest: Codable {
-    enum Operation: String, Codable { case status, set, shutdown }
+    enum Operation: String, Codable { case status, set, prepareRemoval, shutdown }
     var operation: Operation
     var awake: Bool?
 }
@@ -10,34 +14,18 @@ struct WorkerReply: Codable {
     var awake: Bool?
     var error: String?
     var fatal: Bool?
+    var owned: Bool?
 }
 
 /// Line-oriented pipe transport. The app's pipe is the worker's lifetime: EOF
 /// after a GUI crash goes through exactly the same restoration path as Quit.
 public enum SleepWorker {
-    public static func run() -> Int32 {
-        signal(SIGPIPE, SIG_IGN) // A dead GUI must not kill recovery while replying.
-        do {
-            let lock = try SessionLock(path: "/private/tmp/local.lidawake-session.lock")
-            return try withExtendedLifetime(lock) {
-                let directory = FileManager.default.homeDirectoryForCurrentUser
-                    .appendingPathComponent("Library/Application Support/LidAwake", isDirectory: true)
-                let runner = ProcessCommandRunner()
-                let session = try SleepSession(settings: PMSet(runner: runner, setup: PrivilegeSetup(runner: InProcessAppleScriptRunner())),
-                                               journal: FileRecoveryJournal(directory: directory))
-                return serve(session: session, receive: { readLine() }, reply: send)
-            }
-        } catch {
-            send(WorkerReply(awake: nil, error: error.localizedDescription, fatal: true))
-            return 1
-        }
-    }
-
     static func serve(session: SleepSession, receive: () -> String?, reply: (WorkerReply) -> Void) -> Int32 {
         func respond(_ operation: () throws -> Void) -> Bool {
             do {
                 try operation()
-                reply(WorkerReply(awake: try session.isAwake(), error: nil))
+                // A reporting failure must never undo a confirmed command.
+                reply(WorkerReply(awake: try? session.isAwake(), error: nil, owned: session.ownsOverride))
                 return true
             } catch {
                 reply(WorkerReply(awake: try? session.isAwake(), error: error.localizedDescription))
@@ -62,6 +50,9 @@ public enum SleepWorker {
                         guard let value = request.awake else { throw ControlError.message("Missing sleep setting.") }
                         try session.setAwake(value)
                     }
+                case .prepareRemoval:
+                    // Keep the lock and worker alive through the admin prompt and cleanup.
+                    _ = respond { try session.stop() }
                 case .shutdown:
                     return respond { try session.stop() }
                 }
@@ -97,6 +88,23 @@ public final class SleepWorkerClient: SleepControlling {
     private var buffer = Data()
     private var started = false
     private var closed = false
+    private var refusedStartup = false
+    public private(set) var owned = false
+    public var connected: Bool { started && !closed && process.isRunning }
+    public var canRestart: Bool { started && !refusedStartup && !process.isRunning }
+
+    public func requireSessionForRepair() throws {
+        guard connected else { throw ControlError.message("No active sleep session. Close other copies and retry.") }
+    }
+
+    public func requireSession() throws {
+        try requireSessionForRepair()
+        _ = try request(WorkerRequest(operation: .status))
+    }
+
+    public func prepareRemoval() throws {
+        _ = try request(WorkerRequest(operation: .prepareRemoval))
+    }
     private let executable: URL
 
     public init(executable: URL) { self.executable = executable }
@@ -112,7 +120,7 @@ public final class SleepWorkerClient: SleepControlling {
         try input.fileHandleForReading.close()
         try output.fileHandleForWriting.close()
         let response = try receiveOrDisconnect()
-        if response.fatal == true { disconnect() }
+        if response.fatal == true { refusedStartup = true; disconnect() }
         if let error = response.error { throw ControlError.message(error) }
     }
 
@@ -126,7 +134,7 @@ public final class SleepWorkerClient: SleepControlling {
     }
     public func stop() throws {
         guard started else { return }
-        if !closed {
+        if !closed && process.isRunning {
             _ = try request(WorkerRequest(operation: .shutdown))
             closed = true
             try input.fileHandleForWriting.close()
@@ -134,12 +142,15 @@ public final class SleepWorkerClient: SleepControlling {
         // The worker holds the session lock until it exits, so a replacement
         // started right after stop() must not race that exit. A retry after a
         // timeout (or after a disconnect) waits again instead of reporting success.
-        let deadline = Date().addingTimeInterval(5)
+        let deadline = ProcessInfo.processInfo.systemUptime + 5
         while process.isRunning {
-            guard Date() < deadline else {
+            guard ProcessInfo.processInfo.systemUptime < deadline else {
                 throw ControlError.message("Sleep recovery is still shutting down. Try again in a moment.")
             }
             Thread.sleep(forTimeInterval: 0.01)
+        }
+        guard refusedStartup || (process.terminationReason == .exit && process.terminationStatus == 0) else {
+            throw ControlError.message("The sleep worker exited without confirming recovery. Stay open to retry.")
         }
     }
 
@@ -151,6 +162,7 @@ public final class SleepWorkerClient: SleepControlling {
         catch { disconnect(); throw error }
         let response = try receiveOrDisconnect()
         if let error = response.error { throw ControlError.message(error) }
+        if let value = response.owned { owned = value }
         return response
     }
 
@@ -169,14 +181,14 @@ public final class SleepWorkerClient: SleepControlling {
     }
 
     private func readReply() throws -> WorkerReply {
-        let deadline = Date().addingTimeInterval(65)
+        let deadline = ProcessInfo.processInfo.systemUptime + 65
         while true {
             if let newline = buffer.firstIndex(of: 10) {
                 let line = buffer[..<newline]
                 buffer.removeSubrange(...newline)
                 return try JSONDecoder().decode(WorkerReply.self, from: line)
             }
-            let remaining = deadline.timeIntervalSinceNow
+            let remaining = deadline - ProcessInfo.processInfo.systemUptime
             guard remaining > 0 else { throw ControlError.message("Sleep recovery is not responding. Quit and reopen LidAwake.") }
             var descriptor = pollfd(fd: output.fileHandleForReading.fileDescriptor,
                                     events: Int16(POLLIN | POLLHUP), revents: 0)

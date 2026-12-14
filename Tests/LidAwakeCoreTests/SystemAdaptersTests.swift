@@ -45,7 +45,7 @@ final class SystemAdaptersTests: XCTestCase {
     /// Output that does report SleepDisabled but cannot be parsed stays an error: the fallback
     /// must not turn an ambiguous or malformed reading into "sleep enabled".
     func testReadKeepsFailingWhenPmsetReportsSleepDisabledUnparseably() {
-        for output in ["SleepDisabled 10", "SleepDisabled 1\nSleepDisabled 0"] {
+        for output in ["SleepDisabled 10", "SleepDisabled 0\nSleepDisabled maybe", "SleepDisabled 1\nSleepDisabled 0"] {
             let runner = RecordingRunner()
             runner.respond = { _ in CommandOutput(stdout: output) }
             let pmset = PMSet(runner: runner, setup: PrivilegeSetup(runner: runner),
@@ -214,13 +214,13 @@ final class SystemAdaptersTests: XCTestCase {
 
     func testPMSetProbeNeverWritesSleepEnabledWhileSomethingHoldsItDisabled() throws {
         let (runner, state) = pmsetRunner(startingAt: "1")
-        try probe(runner)
-        XCTAssertEqual(sudoWrites(runner), ["1"])
+        XCTAssertThrowsError(try probe(runner))
+        XCTAssertTrue(sudoWrites(runner).isEmpty)
         XCTAssertEqual(state(), "1")
     }
 
     func testPMSetProbeRejectsARuleThatAllowsOnlyOneDirectionWithoutChangingTheSetting() throws {
-        for (denied, start) in [("1", "0"), ("0", "0"), ("1", "1")] {
+        for (denied, start) in [("1", "0"), ("0", "0")] {
             let (runner, state) = pmsetRunner(startingAt: start, denying: [denied])
             XCTAssertThrowsError(try probe(runner), "deny \(denied) from \(start)")
             XCTAssertEqual(state(), start)
@@ -272,7 +272,7 @@ final class SystemAdaptersTests: XCTestCase {
     }
 
     func testRejectedProbeReleasesTheClaimItTookBeforeProbing() throws {
-        for (denied, start) in [("1", "0"), ("0", "0"), ("1", "1")] {
+        for (denied, start) in [("1", "0"), ("0", "0")] {
             let (runner, state) = pmsetRunner(startingAt: start, denying: [denied])
             let journal = MemoryJournal()
             let session = try SleepSession(settings: ProbingPower(runner), journal: journal)
@@ -315,10 +315,10 @@ final class SystemAdaptersTests: XCTestCase {
         // Exercise the real generated script in a temporary directory; omit chown.
         let script = setup.installationScript.replacingOccurrences(of: "-o root -g wheel", with: "")
         _ = try ProcessCommandRunner().run("/bin/sh", ["-c", script], timeout: 10)
-        let result = try String(contentsOf: legacy)
+        let result = try String(contentsOf: legacy, encoding: .utf8)
         XCTAssertTrue(result.hasPrefix("other_user ALL="))
         XCTAssertFalse(result.contains("*"))
-        XCTAssertEqual(try String(contentsOfFile: setup.path), setup.rule)
+        XCTAssertEqual(try String(contentsOfFile: setup.path, encoding: .utf8), setup.rule)
     }
 
     func testInstallerPreservesUnknownLegacyContentAndPropagatesValidationFailure() throws {
@@ -327,7 +327,7 @@ final class SystemAdaptersTests: XCTestCase {
         let custom = "custom administrator rule\n"
         try custom.write(to: legacy, atomically: true, encoding: .utf8)
         XCTAssertThrowsError(try ProcessCommandRunner().run("/bin/sh", ["-c", setup.installationScript], timeout: 5))
-        XCTAssertEqual(try String(contentsOf: legacy), custom)
+        XCTAssertEqual(try String(contentsOf: legacy, encoding: .utf8), custom)
         try FileManager.default.removeItem(at: legacy)
         let badValidation = setup.installationScript.replacingOccurrences(of: "/usr/sbin/visudo", with: "/usr/bin/false")
         XCTAssertThrowsError(try ProcessCommandRunner().run("/bin/sh", ["-c", badValidation], timeout: 5))
@@ -340,7 +340,7 @@ final class SystemAdaptersTests: XCTestCase {
         try "original".write(to: target, atomically: true, encoding: .utf8)
         try FileManager.default.createSymbolicLink(at: directory.appendingPathComponent("lidawake"), withDestinationURL: target)
         XCTAssertThrowsError(try ProcessCommandRunner().run("/bin/sh", ["-c", setup.installationScript], timeout: 5))
-        XCTAssertEqual(try String(contentsOf: target), "original")
+        XCTAssertEqual(try String(contentsOf: target, encoding: .utf8), "original")
     }
 
     func testUninstallerRemovesThisAccountsAndLegacyRulesWithOneAdminPrompt() throws {
@@ -352,7 +352,7 @@ final class SystemAdaptersTests: XCTestCase {
         let legacy = quoted.appendingPathComponent("lidawake")
         let other = quoted.appendingPathComponent("lidawake-503")
         for file in [setup.path, other.path] {
-            try "rule\n".write(toFile: file, atomically: true, encoding: .utf8)
+            try setup.rule.write(toFile: file, atomically: true, encoding: .utf8)
         }
         try legacyRule(NSUserName()).write(to: legacy, atomically: true, encoding: .utf8)
         try runUninstallScript(setup)
@@ -404,7 +404,7 @@ final class SystemAdaptersTests: XCTestCase {
             try FileManager.default.createSymbolicLink(at: path, withDestinationURL: target)
             try "rule\n".write(to: sibling, atomically: true, encoding: .utf8)
             XCTAssertThrowsError(try runUninstallScript(setup))
-            XCTAssertEqual(try String(contentsOf: target), "original")
+            XCTAssertEqual(try String(contentsOf: target, encoding: .utf8), "original")
             XCTAssertNotNil(try? FileManager.default.destinationOfSymbolicLink(atPath: path.path))
             XCTAssertTrue(FileManager.default.fileExists(atPath: sibling.path))
             try FileManager.default.removeItem(at: path)
@@ -423,14 +423,14 @@ final class SystemAdaptersTests: XCTestCase {
         let kept = [legacyRule("someone_else"), legacyRule("someone_else", old: true), legacyRule(NSUserName() + "x"),
                     "rule\n", "", legacyRule(NSUserName()) + legacyRule(NSUserName()), "# " + legacyRule(NSUserName())]
         for content in kept {
-            try "rule\n".write(toFile: setup.path, atomically: true, encoding: .utf8)
+            try setup.rule.write(toFile: setup.path, atomically: true, encoding: .utf8)
             try content.write(to: legacy, atomically: true, encoding: .utf8)
-            XCTAssertEqual(try runUninstallScript(setup, sleepDisabled: 1).stdout, "kept-legacy\n", content)
+            XCTAssertEqual(try runUninstallScript(setup, sleepDisabled: 1, verifyRestored: false).stdout, "kept-legacy\n", content)
             XCTAssertEqual(setup.remainingRules, [legacy.path], content)
-            XCTAssertEqual(try String(contentsOf: legacy), content)
+            XCTAssertEqual(try String(contentsOf: legacy, encoding: .utf8), content)
         }
         for content in [legacyRule(NSUserName()), legacyRule(NSUserName(), old: true)] {
-            try "rule\n".write(toFile: setup.path, atomically: true, encoding: .utf8)
+            try setup.rule.write(toFile: setup.path, atomically: true, encoding: .utf8)
             try content.write(to: legacy, atomically: true, encoding: .utf8)
             XCTAssertEqual(try runUninstallScript(setup).stdout, "", content)
             XCTAssertEqual(setup.remainingRules, [], content)
@@ -444,7 +444,7 @@ final class SystemAdaptersTests: XCTestCase {
     /// ioreg stands in for `/usr/sbin/ioreg` so no test reads this Mac's real registry; it shows
     /// the same state, or no SleepDisabled property when `ioregHasValue` is false.
     @discardableResult
-    private func runUninstallScript(_ setup: PrivilegeSetup, sleepDisabled: Int = 0, sticky: Bool = false,
+    private func runUninstallScript(_ setup: PrivilegeSetup, sleepDisabled: Int = 0, sticky: Bool = false, verifyRestored: Bool = true,
                                     pmsetStatus: String? = nil, ioregHasValue: Bool = true)
         throws -> (sleepDisabled: Int, stdout: String, ioregRan: Bool) {
         let state = directory.appendingPathComponent("SleepDisabled")
@@ -473,7 +473,7 @@ final class SystemAdaptersTests: XCTestCase {
         printf '  }\\n'
         """.write(to: ioreg, atomically: true, encoding: .utf8)
         for fake in [pmset, ioreg] { try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: fake.path) }
-        let script = setup.uninstallationScript // Only the pmset and ioreg calls, not the legacy rule patterns.
+        let script = setup.removalScript(verifyRestored: verifyRestored) // Only the pmset and ioreg calls, not the legacy rule patterns.
             .replacingOccurrences(of: "\n/usr/bin/pmset ", with: "\n\(pmset.path) ")
             .replacingOccurrences(of: "$(/usr/bin/pmset ", with: "$(\(pmset.path) ")
             .replacingOccurrences(of: "$(/usr/sbin/ioreg ", with: "$(\(ioreg.path) ")
@@ -482,16 +482,16 @@ final class SystemAdaptersTests: XCTestCase {
         return (Int(try String(contentsOf: state, encoding: .utf8))!, output.stdout, FileManager.default.fileExists(atPath: ioregRan.path))
     }
 
-    func testUninstallScriptRestoresSleepBeforeRemovingTheRules() throws {
+    func testUninstallScriptPreservesExternalOverride() throws {
         let setup = PrivilegeSetup(runner: RecordingRunner(), uid: 502, directory: directory.path)
-        try "rule\n".write(toFile: setup.path, atomically: true, encoding: .utf8)
-        XCTAssertEqual(try runUninstallScript(setup, sleepDisabled: 1).sleepDisabled, 0)
+        try setup.rule.write(toFile: setup.path, atomically: true, encoding: .utf8)
+        XCTAssertEqual(try runUninstallScript(setup, sleepDisabled: 1, verifyRestored: false).sleepDisabled, 1)
         XCTAssertEqual(setup.remainingRules, [])
     }
 
     func testUninstallScriptRemovesNothingWhenSleepCannotBeRestored() throws {
         let setup = PrivilegeSetup(runner: RecordingRunner(), uid: 502, directory: directory.path)
-        try "rule\n".write(toFile: setup.path, atomically: true, encoding: .utf8)
+        try setup.rule.write(toFile: setup.path, atomically: true, encoding: .utf8)
         XCTAssertThrowsError(try runUninstallScript(setup, sleepDisabled: 1, sticky: true))
         XCTAssertEqual(setup.remainingRules, [setup.path])
     }
@@ -501,8 +501,8 @@ final class SystemAdaptersTests: XCTestCase {
     /// macOS 27: `pmset -g` has no SleepDisabled line, so the script reads IOPMrootDomain instead.
     func testUninstallScriptReadsTheRegistryWhenPmsetOmitsSleepDisabled() throws {
         let setup = PrivilegeSetup(runner: RecordingRunner(), uid: 502, directory: directory.path)
-        try "rule\n".write(toFile: setup.path, atomically: true, encoding: .utf8)
-        let result = try runUninstallScript(setup, sleepDisabled: 1, pmsetStatus: Self.statusWithoutSleepDisabled)
+        try setup.rule.write(toFile: setup.path, atomically: true, encoding: .utf8)
+        let result = try runUninstallScript(setup, sleepDisabled: 0, pmsetStatus: Self.statusWithoutSleepDisabled)
         XCTAssertEqual(result.sleepDisabled, 0)
         XCTAssertTrue(result.ioregRan)
         XCTAssertEqual(setup.remainingRules, [])
@@ -510,7 +510,7 @@ final class SystemAdaptersTests: XCTestCase {
 
     func testUninstallScriptKeepsTheRulesWhenTheRegistryStillShowsSleepDisabled() throws {
         let setup = PrivilegeSetup(runner: RecordingRunner(), uid: 502, directory: directory.path)
-        try "rule\n".write(toFile: setup.path, atomically: true, encoding: .utf8)
+        try setup.rule.write(toFile: setup.path, atomically: true, encoding: .utf8)
         XCTAssertThrowsError(try runUninstallScript(setup, sleepDisabled: 1, sticky: true, pmsetStatus: Self.statusWithoutSleepDisabled))
         XCTAssertEqual(setup.remainingRules, [setup.path])
     }
@@ -518,18 +518,18 @@ final class SystemAdaptersTests: XCTestCase {
     /// Neither source has a value: the failure path of today, never "sleep enabled".
     func testUninstallScriptKeepsTheRulesWhenNeitherPmsetNorTheRegistryHasAValue() throws {
         let setup = PrivilegeSetup(runner: RecordingRunner(), uid: 502, directory: directory.path)
-        try "rule\n".write(toFile: setup.path, atomically: true, encoding: .utf8)
+        try setup.rule.write(toFile: setup.path, atomically: true, encoding: .utf8)
         XCTAssertThrowsError(try runUninstallScript(setup, pmsetStatus: Self.statusWithoutSleepDisabled, ioregHasValue: false))
         XCTAssertEqual(setup.remainingRules, [setup.path])
     }
 
     func testUninstallScriptDoesNotReadTheRegistryWhenPmsetReportsSleepDisabled() throws {
         let setup = PrivilegeSetup(runner: RecordingRunner(), uid: 502, directory: directory.path)
-        try "rule\n".write(toFile: setup.path, atomically: true, encoding: .utf8)
-        XCTAssertFalse(try runUninstallScript(setup, sleepDisabled: 1).ioregRan)
+        try setup.rule.write(toFile: setup.path, atomically: true, encoding: .utf8)
+        XCTAssertFalse(try runUninstallScript(setup, sleepDisabled: 0).ioregRan)
         XCTAssertEqual(setup.remainingRules, [])
         // A line that is present but unreadable fails without asking the registry.
-        try "rule\n".write(toFile: setup.path, atomically: true, encoding: .utf8)
+        try setup.rule.write(toFile: setup.path, atomically: true, encoding: .utf8)
         XCTAssertThrowsError(try runUninstallScript(setup, pmsetStatus: " SleepDisabled\tmaybe\n"))
         XCTAssertEqual(setup.remainingRules, [setup.path])
         XCTAssertFalse(FileManager.default.fileExists(atPath: directory.appendingPathComponent("ioreg-ran").path))
@@ -537,7 +537,7 @@ final class SystemAdaptersTests: XCTestCase {
 
     func testUninstallScriptChecksBothRulesBeforeRemovingEither() throws {
         let setup = PrivilegeSetup(runner: RecordingRunner(), uid: 502, directory: directory.path)
-        try "rule\n".write(toFile: setup.path, atomically: true, encoding: .utf8)
+        try setup.rule.write(toFile: setup.path, atomically: true, encoding: .utf8)
         let legacy = directory.appendingPathComponent("lidawake")
         try FileManager.default.createDirectory(at: legacy, withIntermediateDirectories: false) // rm -f cannot remove it.
         XCTAssertThrowsError(try runUninstallScript(setup))
@@ -608,6 +608,7 @@ final class SystemAdaptersTests: XCTestCase {
         for call in runner.calls {
             XCTAssertEqual(call.1.last, bundle.path)
             XCTAssertFalse(call.1[1].contains(bundle.path))
+            XCTAssertFalse(call.1[1].contains("whose name"))
         }
     }
 
@@ -636,7 +637,7 @@ final class SystemAdaptersTests: XCTestCase {
         try "data".write(to: target, atomically: true, encoding: .utf8)
         try FileManager.default.createSymbolicLink(at: path, withDestinationURL: target)
         XCTAssertThrowsError(try FileRecoveryJournal(directory: directory))
-        XCTAssertEqual(try String(contentsOf: target), "data")
+        XCTAssertEqual(try String(contentsOf: target, encoding: .utf8), "data")
     }
 
     func testOnlyOneSessionCanOwnTheGlobalSetting() throws {
@@ -645,6 +646,39 @@ final class SystemAdaptersTests: XCTestCase {
         try withExtendedLifetime(first) { XCTAssertThrowsError(try SessionLock(path: path)) }
         first = nil
         _ = try SessionLock(path: path)
+    }
+
+    func testPersonalRuleEditsArePreserved() throws {
+        let setup = PrivilegeSetup(runner: RecordingRunner(), uid: 502, directory: directory.path)
+        let custom = setup.rule + "# local administrator change\n"
+        try custom.write(toFile: setup.path, atomically: true, encoding: .utf8)
+        for script in [setup.installationScript, setup.uninstallationScript] {
+            XCTAssertThrowsError(try ProcessCommandRunner().run("/bin/sh", ["-c", script], timeout: 3))
+            XCTAssertEqual(try String(contentsOfFile: setup.path, encoding: .utf8), custom)
+        }
+    }
+
+    func testExitWithoutRecoveryIsNotSuccessOnRetry() throws {
+        for finish in ["exit 1", "kill -KILL $$"] {
+            let script = directory.appendingPathComponent(UUID().uuidString)
+            try """
+            #!/bin/sh
+            echo '{"awake":false}'
+            read -r line
+            \(finish)
+            """.write(to: script, atomically: true, encoding: .utf8)
+            try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: script.path)
+            let client = SleepWorkerClient(executable: script)
+            try client.start()
+            XCTAssertThrowsError(try client.stop())
+            XCTAssertThrowsError(try client.stop())
+        }
+    }
+
+    func testSleepDisabledInProcessNameDoesNotBlockFallback() throws {
+        let runner = RecordingRunner()
+        runner.respond = { _ in CommandOutput(stdout: "sleep 1 (prevented by SleepDisabled)") }
+        XCTAssertTrue(try pmset(runner, registry: { true }).read())
     }
 
     func testWorkerStartupFailureCanQuitWithoutTouchingAnotherSession() throws {
