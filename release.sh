@@ -185,7 +185,7 @@ WORK=$(mktemp -d)
 MOUNT="$WORK/image"
 DEVICE=""
 cleanup() {
-    if [ -n "$DEVICE" ]; then hdiutil detach "$DEVICE" || return 1; fi
+    if [ -n "$DEVICE" ]; then diskutil eject "$DEVICE" || return 1; fi
     rm -f "$WORK/attach.plist"
     if [ -d "$MOUNT" ]; then rmdir "$MOUNT"; fi
     rmdir "$WORK"
@@ -193,48 +193,55 @@ cleanup() {
 trap cleanup EXIT
 mkdir "$MOUNT"
 # Writable image so Finder can record the view layout, then compress.
-hdiutil create -volname "$VOLNAME" -srcfolder "$STAGING" \
-    -fs HFS+ -format UDRW -ov rw.dmg >/dev/null
-hdiutil attach -readwrite -noautoopen -mountpoint "$MOUNT" -plist rw.dmg > "$WORK/attach.plist"
+diskutil image create from --volumeName "$VOLNAME" --format UDRW "$PWD/$STAGING" "$PWD/rw.dmg" >/dev/null
+diskutil image attach --mountPoint "$MOUNT" --plist "$PWD/rw.dmg" > "$WORK/attach.plist"
 candidate=$(/usr/libexec/PlistBuddy -c 'Print :system-entities:0:dev-entry' "$WORK/attach.plist")
-[[ "$candidate" =~ ^/dev/disk[0-9]+(s[0-9]+)?$ ]] || exit 1
+[[ "$candidate" =~ ^(/dev/)?disk[0-9]+$ ]] || exit 1
 DEVICE=$candidate
 test -d "$MOUNT/LidAware.app"
 sleep 1
 
 if [ "${GITHUB_ACTIONS:-}" != true ]; then
-osascript - "$MOUNT" <<APPLESCRIPT || echo "  (Finder styling skipped — grant Automation access and re-run for the layout)" >&2
+osascript - "$MOUNT" "$WIN_W" "$WIN_H" <<'APPLESCRIPT' || echo "Finder layout skipped. See the AppleScript error above." >&2
 on run argv
-set mountedImage to POSIX file (item 1 of argv) as alias
-tell application "Finder"
-    tell (mountedImage as disk)
-        open
-        delay 1
-        set current view of container window to icon view
-        set toolbar visible of container window to false
-        set statusbar visible of container window to false
-        set the bounds of container window to {200, 140, ${WIN_W}+200, ${WIN_H}+140}
-        set opts to the icon view options of container window
-        set arrangement of opts to not arranged
-        set icon size of opts to 112
-        set text size of opts to 12
-        set background picture of opts to file ".background:background.tiff"
-        set position of item "LidAware.app" of container window to {150, 205}
-        set position of item "Applications" of container window to {470, 205}
-        close
-        open
-        update without registering applications
-        delay 2
+    set mountedImage to POSIX file (item 1 of argv) as alias
+    set rightEdge to 200 + (item 2 of argv as integer)
+    set bottomEdge to 140 + (item 3 of argv as integer)
+    tell application "Finder"
+        set imageWindow to make new Finder window to mountedImage
+        try
+            tell imageWindow
+                set current view to icon view
+                set toolbar visible to false
+                set statusbar visible to false
+                set bounds to {200, 140, rightEdge, bottomEdge}
+                delay 1
+                set opts to the icon view options of imageWindow
+                set imageFolder to the target of imageWindow
+            end tell
+            set arrangement of opts to not arranged
+            set icon size of opts to 112
+            set background picture of opts to file ".background:background.tiff" of imageFolder
+            set position of item "LidAware.app" of imageFolder to {150, 205}
+            set position of item "Applications" of imageFolder to {470, 205}
+            update imageFolder without registering applications
+            delay 2
+            close imageWindow
+        on error msg number code
+            try
+                close imageWindow
+            end try
+            error msg number code
+        end try
     end tell
-end tell
 end run
 APPLESCRIPT
 fi
 
 sync
-hdiutil detach "$DEVICE" >/dev/null
+diskutil eject "$DEVICE" >/dev/null
 DEVICE=""
-hdiutil convert rw.dmg -format UDZO -imagekey zlib-level=9 -o "$DMG" >/dev/null
+diskutil image create from --format UDZO "$PWD/rw.dmg" "$PWD/$DMG" >/dev/null
 rm -f rw.dmg
 rm -rf "$STAGING"
 
