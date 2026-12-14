@@ -1,19 +1,21 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-PLIST=LidAwake.app/Contents/Library/LaunchDaemons/local.lidawake.helper.plist
+PLIST=LidAware.app/Contents/Library/LaunchDaemons/io.github.nikkikom.lidaware.helper.plist
 plutil -lint "$PLIST"
-test "$(plutil -extract BundleProgram raw "$PLIST")" = Contents/MacOS/LidAwakeHelper
-test "$(plutil -extract Label raw "$PLIST")" = local.lidawake.helper
-test "$(/usr/libexec/PlistBuddy -c 'Print :MachServices:local.lidawake.helper' "$PLIST")" = true
-plutil -lint LidAwake.app/Contents/Info.plist
-codesign --verify --strict LidAwake.app
+test "$(plutil -extract BundleProgram raw "$PLIST")" = Contents/MacOS/LidAwareHelper
+test "$(plutil -extract Label raw "$PLIST")" = io.github.nikkikom.lidaware.helper
+test "$(/usr/libexec/PlistBuddy -c 'Print :MachServices:io.github.nikkikom.lidaware.helper' "$PLIST")" = true
+plutil -lint LidAware.app/Contents/Info.plist
+test "$(plutil -extract CFBundleIdentifier raw LidAware.app/Contents/Info.plist)" = io.github.nikkikom.lidaware
+test "$(plutil -extract AssociatedBundleIdentifiers.0 raw "$PLIST")" = io.github.nikkikom.lidaware
+codesign --verify --strict LidAware.app
 for lang in en ru; do
-    STRINGS="LidAwake.app/Contents/Resources/$lang.lproj/Localizable.strings"
+    STRINGS="LidAware.app/Contents/Resources/$lang.lproj/Localizable.strings"
     [ -f "$STRINGS" ] || { echo "Missing $STRINGS" >&2; exit 1; }
     plutil -lint "$STRINGS"
 done
-for BINARY in LidAwake.app/Contents/MacOS/{LidAwake,LidAwakeHelper}; do
+for BINARY in LidAware.app/Contents/MacOS/{LidAware,LidAwareHelper}; do
     codesign --verify --strict "$BINARY"
     if [ "${1:-}" = universal ]; then
         lipo "$BINARY" -verify_arch arm64

@@ -1,5 +1,5 @@
 import Foundation
-@testable import LidAwakeCore
+@testable import LidAwareCore
 
 extension PrivilegeSetup {
     var validatePersonalRule: String {

@@ -2,10 +2,10 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <key>Label</key><string>local.lidawake.helper</string>
-    <key>BundleProgram</key><string>Contents/MacOS/LidAwakeHelper</string>
-    <key>MachServices</key><dict><key>local.lidawake.helper</key><true/></dict>
-    <key>AssociatedBundleIdentifiers</key><array><string>local.lidawake</string></array>
+    <key>Label</key><string>io.github.nikkikom.lidaware.helper</string>
+    <key>BundleProgram</key><string>Contents/MacOS/LidAwareHelper</string>
+    <key>MachServices</key><dict><key>io.github.nikkikom.lidaware.helper</key><true/></dict>
+    <key>AssociatedBundleIdentifiers</key><array><string>io.github.nikkikom.lidaware</string></array>
     <key>RunAtLoad</key><true/>
     <key>KeepAlive</key><dict><key>SuccessfulExit</key><false/></dict>
     <key>ThrottleInterval</key><integer>10</integer>

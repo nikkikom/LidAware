@@ -4,14 +4,14 @@ import ServiceManagement
 import SystemConfiguration
 
 // No paths, commands or user IDs cross the privilege boundary.
-@objc(LidAwakeSleepProtocol) protocol SleepProtocol {
+@objc(LidAwareSleepProtocol) protocol SleepProtocol {
     func perform(_ operation: Int, reply: @escaping (Int, Bool, String?) -> Void)
 }
 
 enum SleepOperation: Int { case status = 0, enable, restore, prepareRemoval }
 
 enum ServiceIdentity {
-    static let label = "local.lidawake.helper"
+    static let label = "io.github.nikkikom.lidaware.helper"
     static func requirement(for identifier: String) throws -> String {
         var code: SecCode?
         var staticCode: SecStaticCode?
@@ -21,7 +21,7 @@ enum ServiceIdentity {
               SecCodeCopySigningInformation(staticCode, SecCSFlags(rawValue: kSecCSSigningInformation), &info) == errSecSuccess,
               let team = (info as? [String: Any])?[kSecCodeInfoTeamIdentifier as String] as? String,
               team.range(of: "^[A-Z0-9]{10}$", options: .regularExpression) != nil else {
-            throw ControlError.message("A Developer ID signed build of LidAwake is required.")
+            throw ControlError.message("A Developer ID signed build of LidAware is required.")
         }
         return "anchor apple generic and identifier \"\(identifier)\" and certificate leaf[subject.OU] = \"\(team)\" and certificate leaf[field.1.2.840.113635.100.6.1.13] exists"
     }
@@ -36,7 +36,7 @@ final class ServiceSession {
 
     func execute(_ op: SleepOperation, client: UUID) throws -> (Int, Bool) {
         guard owner == nil || owner == client else {
-            throw ControlError.message("Another LidAwake session is active.")
+            throw ControlError.message("Another LidAware session is active.")
         }
         if owner == nil { try sleep.stop(); owner = client }
         switch op {
@@ -53,7 +53,7 @@ final class ServiceSession {
     // A background app may release its existing session, never reserve an idle one.
     func releaseBackground(_ client: UUID) throws {
         guard owner == nil || owner == client else {
-            throw ControlError.message("Another LidAwake session is active.")
+            throw ControlError.message("Another LidAware session is active.")
         }
         try disconnect(client)
     }
@@ -112,7 +112,7 @@ private final class Endpoint: NSObject, SleepProtocol {
 }
 
 public final class SleepDaemon: NSObject, NSXPCListenerDelegate {
-    fileprivate let queue = DispatchQueue(label: "local.lidawake.helper.control")
+    fileprivate let queue = DispatchQueue(label: "io.github.nikkikom.lidaware.helper.control")
     fileprivate let session: ServiceSession
     private var retryScheduled = false
     fileprivate let activeUser: (uid_t) -> Bool
@@ -143,11 +143,11 @@ public final class SleepDaemon: NSObject, NSXPCListenerDelegate {
 
     public static func run() throws -> Never {
         guard getuid() == 0, geteuid() == 0, getppid() == 1 else {
-            throw ControlError.message("Start LidAwakeHelper via launchd.")
+            throw ControlError.message("Start LidAwareHelper via launchd.")
         }
         let listener = NSXPCListener(machServiceName: ServiceIdentity.label)
-        listener.setConnectionCodeSigningRequirement(try ServiceIdentity.requirement(for: "local.lidawake"))
-        let journal = try FileRecoveryJournal(directory: URL(fileURLWithPath: "/private/var/db/local.lidawake", isDirectory: true))
+        listener.setConnectionCodeSigningRequirement(try ServiceIdentity.requirement(for: "io.github.nikkikom.lidaware"))
+        let journal = try FileRecoveryJournal(directory: URL(fileURLWithPath: "/private/var/db/io.github.nikkikom.lidaware", isDirectory: true))
         let sleep = try SleepSession(settings: PMSet(runner: ProcessCommandRunner()), journal: journal)
         let server = SleepDaemon(session: ServiceSession(sleep)) { uid in
             var active: uid_t = 0
@@ -217,16 +217,16 @@ public final class ServiceClient: SleepControlling {
 
     public func register() throws {
         guard Bundle.main.bundleURL.deletingLastPathComponent().standardizedFileURL.path == "/Applications" else {
-            throw ControlError.message("Move LidAwake to /Applications and reopen it before enabling the system service.")
+            throw ControlError.message("Move LidAware to /Applications and reopen it before enabling the system service.")
         }
         _ = try ServiceIdentity.requirement(for: ServiceIdentity.label)
         let result = try Self.registerIfNeeded(status: { service.status }, register: { try service.register() })
         if result == .requiresApproval {
             DispatchQueue.main.async { SMAppService.openSystemSettingsLoginItems() }
-            throw ControlError.message("Approve LidAwake in System Settings → General → Login Items & Extensions.")
+            throw ControlError.message("Approve LidAware in System Settings → General → Login Items & Extensions.")
         }
         guard result == .enabled else {
-            throw ControlError.message("LidAwakeHelper registration returned status \(result.rawValue). Check Login Items & Extensions and retry setup.")
+            throw ControlError.message("LidAwareHelper registration returned status \(result.rawValue). Check Login Items & Extensions and retry setup.")
         }
         _ = try request(.status)
     }
@@ -240,7 +240,7 @@ public final class ServiceClient: SleepControlling {
             current = status()
             if current == .enabled || current == .requiresApproval { return current }
             let failure = error as NSError
-            throw ControlError.message("LidAwakeHelper: \(failure.localizedDescription) (\(failure.domain) \(failure.code), status \(current.rawValue))")
+            throw ControlError.message("LidAwareHelper: \(failure.localizedDescription) (\(failure.domain) \(failure.code), status \(current.rawValue))")
         }
         // Give the background item database time to publish the record. Never register twice.
         current = status()
@@ -253,7 +253,7 @@ public final class ServiceClient: SleepControlling {
     }
 
     private func request(_ op: SleepOperation) throws -> Int {
-        guard enabled else { throw ControlError.message("Enable the LidAwake background service in System Settings.") }
+        guard enabled else { throw ControlError.message("Enable the LidAware background service in System Settings.") }
         if let retry = reconnectAfter {
             guard ProcessInfo.processInfo.systemUptime >= retry else {
                 throw ControlError.message("Waiting for the previous sleep session to close.")
@@ -279,7 +279,7 @@ public final class ServiceClient: SleepControlling {
             response.finish(.failure(error))
         }) as? SleepProtocol else {
             transportLost()
-            throw ControlError.message("Cannot connect to LidAwakeHelper.")
+            throw ControlError.message("Cannot connect to LidAwareHelper.")
         }
         if op == .enable { uncertain = true }
         proxy.perform(op.rawValue) { state, owned, error in

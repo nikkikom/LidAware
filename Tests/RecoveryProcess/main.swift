@@ -11,12 +11,12 @@ final class FilePower: PowerSettings {
         if awake {
             let marker = path.deletingLastPathComponent().appendingPathComponent("restore-sleep")
             guard try Data(contentsOf: marker).count > 0 else { throw ControlError.message("Missing recovery marker") }
-            if ProcessInfo.processInfo.environment["LIDAWAKE_TEST_BEFORE_WRITE"] == "1" {
+            if ProcessInfo.processInfo.environment["LIDAWARE_TEST_BEFORE_WRITE"] == "1" {
                 Thread.sleep(forTimeInterval: 0.4)
             }
         }
         try (awake ? "1" : "0").write(to: path, atomically: true, encoding: .utf8)
-        if awake && ProcessInfo.processInfo.environment["LIDAWAKE_TEST_BOTH_DIE"] == "1" {
+        if awake && ProcessInfo.processInfo.environment["LIDAWARE_TEST_BOTH_DIE"] == "1" {
             kill(getpid(), SIGKILL)
         }
         if awake { Thread.sleep(forTimeInterval: 0.4) }
@@ -24,7 +24,7 @@ final class FilePower: PowerSettings {
 }
 
 signal(SIGPIPE, SIG_IGN)
-let directory = URL(fileURLWithPath: ProcessInfo.processInfo.environment["LIDAWAKE_RECOVERY_TEST_DIR"]!)
+let directory = URL(fileURLWithPath: ProcessInfo.processInfo.environment["LIDAWARE_RECOVERY_TEST_DIR"]!)
 let mode = CommandLine.arguments[1]
 if mode == "--sleep-worker" {
     let lock = try SessionLock(path: directory.appendingPathComponent("lock").path)

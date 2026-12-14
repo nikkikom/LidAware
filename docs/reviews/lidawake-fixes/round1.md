@@ -1,4 +1,4 @@
-# codex challenge — range feb1c0b5ed4cf4eafc115790486de0cc9e87209a..d6fd7b7a7cd8f7322dd3ba998d40fb9111ebf25a — checkout /Users/turbokach/Dev/LidAwake — model gpt-6-astra/medium — exit 0 — 93s
+# codex challenge — range feb1c0b5ed4cf4eafc115790486de0cc9e87209a..d6fd7b7a7cd8f7322dd3ba998d40fb9111ebf25a — checkout . — model gpt-6-astra/medium — exit 0 — 93s
 Sources/LidAwakeCore/Uninstaller.swift:49 — The admin script runs without the session lock: start another instance while authorization is pending, and its worker can re-enable sleep prevention between restoration verification and rule removal; uninstall then deletes its recovery journal and permission to restore sleep.
 
 Sources/LidAwakeCore/SleepControl.swift:47 — The probe writes before `SleepSession` saves its recovery marker; if another process restores sleep after the probe reads `1`, the probe re-disables sleep, and a crash or failed journal write leaves that override without recovery ownership.

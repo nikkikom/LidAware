@@ -1,6 +1,6 @@
 import XCTest
 import Darwin
-@testable import LidAwakeCore
+@testable import LidAwareCore
 
 final class RecordingRunner: CommandRunning, AppleScriptRunning {
     var calls = [(String, [String])]()
@@ -63,8 +63,8 @@ final class SystemAdaptersTests: XCTestCase {
 
     /// Reads the real registry, so it depends on the host: opt-in only.
     func testRegistryReadReturnsTheLiveSleepOverrideStateWithoutRoot() throws {
-        try XCTSkipUnless(ProcessInfo.processInfo.environment["LIDAWAKE_REAL_REGISTRY_TEST"] == "1",
-                          "Reads this Mac's real registry; set LIDAWAKE_REAL_REGISTRY_TEST=1 to run it.")
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["LIDAWARE_REAL_REGISTRY_TEST"] == "1",
+                          "Reads this Mac's real registry; set LIDAWARE_REAL_REGISTRY_TEST=1 to run it.")
         XCTAssertNoThrow(try PMSet.registrySleepDisabled())
     }
 
@@ -268,10 +268,10 @@ final class SystemAdaptersTests: XCTestCase {
         let plain = RecordingRunner(), prompted = RecordingRunner(), escaped = RecordingRunner()
         let unset = PrivilegeSetup(runner: plain, uid: 502, directory: directory.path)
         let install = PrivilegeSetup(runner: prompted, uid: 502, directory: directory.path,
-                                     installPrompt: "LidAwake needs an administrator to install its sleep rule.",
-                                     uninstallPrompt: "LidAwake needs an administrator to remove its sleep rule.")
+                                     installPrompt: "LidAware needs an administrator to install its sleep rule.",
+                                     uninstallPrompt: "LidAware needs an administrator to remove its sleep rule.")
         let tricky = PrivilegeSetup(runner: escaped, uid: 502, directory: directory.path,
-                                    installPrompt: "Install \"LidAwake\"\nnow", uninstallPrompt: "Remove \"LidAwake\"\nnow")
+                                    installPrompt: "Install \"LidAware\"\nnow", uninstallPrompt: "Remove \"LidAware\"\nnow")
         for setup in [unset, install, tricky] {
             _ = try? setup.install() // Not verified afterwards: the fake runner installs nothing.
             _ = try? setup.uninstall() // Fails the same way; only the script text matters here.
@@ -281,14 +281,14 @@ final class SystemAdaptersTests: XCTestCase {
             "do shell script \(appleScriptString(unset.uninstallationScript)) with administrator privileges"])
         XCTAssertEqual(prompted.scripts, [
             "do shell script \(appleScriptString(install.installationScript))"
-                + " with prompt \"LidAwake needs an administrator to install its sleep rule.\" with administrator privileges",
+                + " with prompt \"LidAware needs an administrator to install its sleep rule.\" with administrator privileges",
             "do shell script \(appleScriptString(install.uninstallationScript))"
-                + " with prompt \"LidAwake needs an administrator to remove its sleep rule.\" with administrator privileges"])
+                + " with prompt \"LidAware needs an administrator to remove its sleep rule.\" with administrator privileges"])
         XCTAssertEqual(escaped.scripts, [
             "do shell script \(appleScriptString(tricky.installationScript))"
-                + " with prompt \"Install \\\"LidAwake\\\"\\nnow\" with administrator privileges",
+                + " with prompt \"Install \\\"LidAware\\\"\\nnow\" with administrator privileges",
             "do shell script \(appleScriptString(tricky.uninstallationScript))"
-                + " with prompt \"Remove \\\"LidAwake\\\"\\nnow\" with administrator privileges"])
+                + " with prompt \"Remove \\\"LidAware\\\"\\nnow\" with administrator privileges"])
     }
 
     func testUninstallerRefusesSymlinksAndRemovesNothing() throws {
@@ -410,7 +410,7 @@ final class SystemAdaptersTests: XCTestCase {
 
     func testLoginUsesResolvedBundlePathAsAnArgumentAndVerifiesRegistration() throws {
         let runner = RecordingRunner()
-        let bundle = directory.appendingPathComponent("My \"LidAwake\".app")
+        let bundle = directory.appendingPathComponent("My \"LidAware\".app")
         let login = LoginItems(runner: runner, bundleURL: bundle)
         var responses = ["", "true"]
         runner.respond = { _ in CommandOutput(stdout: responses.removeFirst()) }
@@ -425,7 +425,7 @@ final class SystemAdaptersTests: XCTestCase {
 
     func testLoginFailureAndUnknownStatusAreReported() throws {
         let runner = RecordingRunner()
-        let login = LoginItems(runner: runner, bundleURL: directory.appendingPathComponent("LidAwake.app"))
+        let login = LoginItems(runner: runner, bundleURL: directory.appendingPathComponent("LidAware.app"))
         XCTAssertThrowsError(try login.isEnabled())
         runner.respond = { args in CommandOutput(stdout: args[1].contains("return") ? "false" : "") }
         XCTAssertThrowsError(try login.setEnabled(true))

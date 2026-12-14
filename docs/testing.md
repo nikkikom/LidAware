@@ -22,7 +22,7 @@ Run the Developer ID build from /Applications. Record the original state with
 ioreg -r -c IOPMrootDomain -d 1 and check SleepDisabled after each transition.
 
 1. Decline setup, then approve it in Login Items & Extensions. Check the service with
-   launchctl print system/local.lidawake.helper. No new sudoers rule should appear.
+   launchctl print system/io.github.nikkikom.lidaware.helper. No new sudoers rule should appear.
 2. Confirm separate registration of the login item, sleep policies on AC and battery,
    menu switches, English and Russian dialogs, external display preference and lid reopen.
 3. Check another app instance cannot take over an active connection. Switch console users.

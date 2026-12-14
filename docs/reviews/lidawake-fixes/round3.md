@@ -1,4 +1,4 @@
-# codex challenge — range feb1c0b5ed4cf4eafc115790486de0cc9e87209a..263c99c323ad8e2c9f64c98a8b49e29e70211f45 — checkout /Users/turbokach/Dev/LidAwake — model gpt-6.1-sol/medium — exit 0 — 153s
+# codex challenge — range feb1c0b5ed4cf4eafc115790486de0cc9e87209a..263c99c323ad8e2c9f64c98a8b49e29e70211f45 — checkout . — model gpt-6.1-sol/medium — exit 0 — 153s
 Sources/LidAwakeCore/SleepControl.swift:55 — The probe disables sleep before `SleepSession` records recovery ownership; kill the worker between the `1` and `0` writes, or make restoration fail, and sleep remains disabled without a recovery marker.
 
 Sources/LidAwakeCore/Uninstaller.swift:43 — Stopping the worker releases the session lock before authorization; launch another instance during the admin prompt and its writes can race restoration, leaving sleep disabled after uninstall deletes its journal and sudo permissions.

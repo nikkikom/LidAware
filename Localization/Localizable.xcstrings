@@ -17,18 +17,18 @@
         }
       }
     },
-    "About LidAwake": {
+    "About LidAware": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "About LidAwake"
+            "value": "About LidAware"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "О LidAwake"
+            "value": "О LidAware"
           }
         }
       }
@@ -113,18 +113,18 @@
         }
       }
     },
-    "Developed by ": {
+    "Fork maintained by %@. Based on LidAwake by TurboKach.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Developed by "
+            "value": "Fork maintained by %@. Based on LidAwake by TurboKach."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Разработчик: "
+            "value": "Форк поддерживает %@. Оригинал — LidAwake от TurboKach."
           }
         }
       }
@@ -209,82 +209,82 @@
         }
       }
     },
-    "Let LidAwake manage sleep automatically?": {
+    "Let LidAware manage sleep automatically?": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Let LidAwake manage sleep automatically?"
+            "value": "Let LidAware manage sleep automatically?"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Разрешить LidAwake управлять сном автоматически?"
+            "value": "Разрешить LidAware управлять сном автоматически?"
           }
         }
       }
     },
-    "LidAwake %@ is available": {
+    "LidAware %@ is available": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "LidAwake %@ is available"
+            "value": "LidAware %@ is available"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Доступен LidAwake %@"
+            "value": "Доступен LidAware %@"
           }
         }
       }
     },
-    "LidAwake is up to date": {
+    "LidAware is up to date": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "LidAwake is up to date"
+            "value": "LidAware is up to date"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "LidAwake обновлён"
+            "value": "LidAware обновлён"
           }
         }
       }
     },
-    "LidAwake needs attention": {
+    "LidAware needs attention": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "LidAwake needs attention"
+            "value": "LidAware needs attention"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "LidAwake требует внимания"
+            "value": "LidAware требует внимания"
           }
         }
       }
     },
-    "LidAwake was uninstalled, but the app could not be moved to the Trash. Move it to the Trash yourself.\n\n": {
+    "LidAware was uninstalled, but the app could not be moved to the Trash. Move it to the Trash yourself.\n\n": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "LidAwake was uninstalled, but the app could not be moved to the Trash. Move it to the Trash yourself.\n\n"
+            "value": "LidAware was uninstalled, but the app could not be moved to the Trash. Move it to the Trash yourself.\n\n"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "LidAwake удалён, но приложение не удалось переместить в Корзину. Переместите его в Корзину вручную.\n\n"
+            "value": "LidAware удалён, но приложение не удалось переместить в Корзину. Переместите его в Корзину вручную.\n\n"
           }
         }
       }
@@ -561,34 +561,34 @@
         }
       }
     },
-    "Uninstall LidAwake?": {
+    "Uninstall LidAware?": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Uninstall LidAwake?"
+            "value": "Uninstall LidAware?"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Удалить LidAwake?"
+            "value": "Удалить LidAware?"
           }
         }
       }
     },
-    "Uninstall LidAwake…": {
+    "Uninstall LidAware…": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Uninstall LidAwake…"
+            "value": "Uninstall LidAware…"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Удалить LidAwake…"
+            "value": "Удалить LidAware…"
           }
         }
       }
@@ -689,18 +689,18 @@
         }
       }
     },
-    "LidAwake was moved to Trash": {
+    "LidAware was moved to Trash": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "LidAwake was moved to Trash"
+            "value": "LidAware was moved to Trash"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "LidAwake перемещено в Корзину"
+            "value": "LidAware перемещено в Корзину"
           }
         }
       }
@@ -721,34 +721,34 @@
         }
       }
     },
-    "Approve LidAwake in Login Items & Extensions.": {
+    "Approve LidAware in Login Items & Extensions.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Approve LidAwake in Login Items & Extensions."
+            "value": "Approve LidAware in Login Items & Extensions."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Разрешите LidAwake в разделе «Объекты входа и расширения»."
+            "value": "Разрешите LidAware в разделе «Объекты входа и расширения»."
           }
         }
       }
     },
-    "Approve the signed LidAwake system service in Login Items & Extensions. It manages sleep and restores it if the app closes unexpectedly. No new sudoers rule is created.": {
+    "Approve the signed LidAware system service in Login Items & Extensions. It manages sleep and restores it if the app closes unexpectedly. No new sudoers rule is created.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Approve the signed LidAwake system service in Login Items & Extensions. It manages sleep and restores it if the app closes unexpectedly. No new sudoers rule is created."
+            "value": "Approve the signed LidAware system service in Login Items & Extensions. It manages sleep and restores it if the app closes unexpectedly. No new sudoers rule is created."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Разрешите подписанную системную службу LidAwake в разделе «Объекты входа и расширения». Служба управляет сном и восстанавливает его при сбое приложения. Новое правило sudoers не создаётся."
+            "value": "Разрешите подписанную системную службу LidAware в разделе «Объекты входа и расширения». Служба управляет сном и восстанавливает его при сбое приложения. Новое правило sudoers не создаётся."
           }
         }
       }
@@ -785,18 +785,18 @@
         }
       }
     },
-    "Restore sleep, unregister the system service and login item, remove settings and recognized legacy rules, then move LidAwake to the Trash. This affects all users of the service.": {
+    "Restore sleep, unregister the system service and login item, remove settings and recognized legacy rules, then move LidAware to the Trash. This affects all users of the service.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Restore sleep, unregister the system service and login item, remove settings and recognized legacy rules, then move LidAwake to the Trash. This affects all users of the service."
+            "value": "Restore sleep, unregister the system service and login item, remove settings and recognized legacy rules, then move LidAware to the Trash. This affects all users of the service."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Восстановить сон, отключить системную службу и автозапуск, удалить настройки и известные старые правила, затем переместить LidAwake в Корзину. Это затронет всех пользователей службы."
+            "value": "Восстановить сон, отключить системную службу и автозапуск, удалить настройки и известные старые правила, затем переместить LidAware в Корзину. Это затронет всех пользователей службы."
           }
         }
       }
@@ -881,18 +881,18 @@
         }
       }
     },
-    "Check the old LidAwake entry manually in Login Items & Extensions.": {
+    "Check the old LidAware entry manually in Login Items & Extensions.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Check the old LidAwake entry manually in Login Items & Extensions."
+            "value": "Check the old LidAware entry manually in Login Items & Extensions."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Проверьте старую запись LidAwake вручную в разделе «Объекты входа и расширения»."
+            "value": "Проверьте старую запись LidAware вручную в разделе «Объекты входа и расширения»."
           }
         }
       }
@@ -946,18 +946,18 @@
         }
       }
     },
-    "Check System Events for an older login item at this app’s path. If you moved LidAwake or denied access, check other paths in Login Items & Extensions first.": {
+    "Check System Events for an older login item at this app’s path. If you moved LidAware or denied access, check other paths in Login Items & Extensions first.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Check System Events for an older login item at this app’s path. If you moved LidAwake or denied access, check other paths in Login Items & Extensions first."
+            "value": "Check System Events for an older login item at this app’s path. If you moved LidAware or denied access, check other paths in Login Items & Extensions first."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Проверить через System Events, осталась ли запись автозапуска по текущему пути приложения. Если вы переместили LidAwake или запретили доступ, сначала проверьте другие пути в разделе «Объекты входа и расширения»."
+            "value": "Проверить через System Events, осталась ли запись автозапуска по текущему пути приложения. Если вы переместили LidAware или запретили доступ, сначала проверьте другие пути в разделе «Объекты входа и расширения»."
           }
         }
       }

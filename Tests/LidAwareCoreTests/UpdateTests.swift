@@ -1,14 +1,22 @@
 import XCTest
-@testable import LidAwakeCore
+@testable import LidAwareCore
 
 final class UpdateTests: XCTestCase {
-    private func release(_ version: String = "v1.10", url: String = "https://github.com/TurboKach/LidAwake/releases/tag/v1.10", prerelease: Bool = false) throws -> Data {
+    private func release(_ version: String = "v1.10", url: String = "https://github.com/nikkikom/LidAware/releases/tag/v1.10", prerelease: Bool = false) throws -> Data {
         try JSONSerialization.data(withJSONObject: ["tag_name": version, "html_url": url, "draft": false, "prerelease": prerelease])
+    }
+
+    func testOnlyForkReleasesAreOffered() throws {
+        XCTAssertEqual(ProjectInfo.repository.absoluteString, "https://github.com/nikkikom/LidAware")
+        for path in ["TurboKach/LidAwake/releases/tag/v1.10", "nikkikom/LidAware/releases/tag/v2.0"] {
+            XCTAssertThrowsError(try GitHubUpdates.evaluate(data: release(url: "https://github.com/" + path),
+                                                           status: 200, currentVersion: "1.9"))
+        }
     }
 
     func testNewerVersionUsesNumericComparisonAndReturnsReleasePage() throws {
         XCTAssertEqual(try GitHubUpdates.evaluate(data: release(), status: 200, currentVersion: "1.9"),
-                       .available(version: "v1.10", url: URL(string: "https://github.com/TurboKach/LidAwake/releases/tag/v1.10")!))
+                       .available(version: "v1.10", url: URL(string: "https://github.com/nikkikom/LidAware/releases/tag/v1.10")!))
     }
     func testSameOlderAndDevelopmentVersionsDoNotOfferDowngrades() throws {
         for current in ["1.10", "1.10.0", "1.11", "2.0"] {

@@ -1,7 +1,7 @@
-@testable import LidAwakeCore
+@testable import LidAwareCore
 import Foundation
 
-/// Direct-build "Uninstall LidAwake…"; the app moves itself to the Trash afterwards. Each stage
+/// Direct-build "Uninstall LidAware…"; the app moves itself to the Trash afterwards. Each stage
 /// runs only after the previous one is verified, so a failure says exactly what was removed.
 /// The login item goes first: it is the one step that can fail without an admin prompt
 /// (Automation access), and it can be put back if the admin prompt is canceled.

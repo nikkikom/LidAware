@@ -1,4 +1,4 @@
-# codex challenge — range feb1c0b5ed4cf4eafc115790486de0cc9e87209a..0a8fa7e42eb10df71087286524769244ad099935 — checkout /Users/turbokach/Dev/LidAwake — model gpt-6.1-sol/medium — exit 0 — 118s
+# codex challenge — range feb1c0b5ed4cf4eafc115790486de0cc9e87209a..0a8fa7e42eb10df71087286524769244ad099935 — checkout . — model gpt-6.1-sol/medium — exit 0 — 118s
 Sources/LidAwakeCore/Uninstaller.swift:43 — Stopping the worker releases the session lock before authorization; launch another instance during the admin prompt and it can disable sleep between restoration verification and rule removal, after which uninstall deletes its recovery journal and restoration permissions.
 
 Sources/LidAwakeCore/SleepWorker.swift:132 — After a transport failure closes the connection, `stop()` accepts worker exit without checking its status; failed EOF recovery followed by another Quit silently exits while sleep remains disabled.

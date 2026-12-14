@@ -1,2 +1,2 @@
 ## Sibling repos
-Session name: lidawake-direct
+Session name: lidaware-direct

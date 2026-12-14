@@ -1,5 +1,5 @@
 import XCTest
-@testable import LidAwakeCore
+@testable import LidAwareCore
 
 final class FakePower: PowerSettings {
     var awake = false

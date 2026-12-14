@@ -1,5 +1,5 @@
 import XCTest
-@testable import LidAwakeCore
+@testable import LidAwareCore
 
 private final class FakeLogin: Uninstaller.LoginItem {
     var enabled: Bool
@@ -22,7 +22,7 @@ final class UninstallerTests: XCTestCase {
     override func setUpWithError() throws {
         directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
-        data = directory.appendingPathComponent("support/LidAwake")
+        data = directory.appendingPathComponent("support/LidAware")
         try FileManager.default.createDirectory(at: data, withIntermediateDirectories: true)
         runner = RecordingRunner()
         setup = PrivilegeSetup(runner: runner, uid: 502, directory: directory.path)

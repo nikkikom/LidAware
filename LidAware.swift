@@ -2,7 +2,7 @@ import Cocoa
 import ServiceManagement
 import IOKit.ps
 import CoreGraphics
-import LidAwakeCore
+import LidAwareCore
 
 private func L(_ key: String, _ args: CVarArg...) -> String {
     let text = Bundle.main.localizedString(forKey: key, value: nil, table: nil)
@@ -39,12 +39,12 @@ private final class AppRuntime {
     private let dataDirectory = FileManager.default.homeDirectoryForCurrentUser
         .appendingPathComponent("Library/Application Support/LidAwake", isDirectory: true)
     private(set) lazy var controller = makeController(
-        policy: SleepPolicy(isEnabled: UserDefaults.standard.bool(forKey: "lidAwakeEnabled"),
+        policy: SleepPolicy(isEnabled: UserDefaults.standard.bool(forKey: "lidAwareEnabled"),
                             onAC: UserDefaults.standard.bool(forKey: "awakeOnAC"),
                             onBattery: UserDefaults.standard.bool(forKey: "awakeOnBattery")))
     private func makeController(policy: SleepPolicy) -> PolicyController {
         PolicyController(policy: policy, sleep: sleep, onACPower: onACPower, persist: { policy in
-            UserDefaults.standard.set(policy.isEnabled, forKey: "lidAwakeEnabled")
+            UserDefaults.standard.set(policy.isEnabled, forKey: "lidAwareEnabled")
             UserDefaults.standard.set(policy.onAC, forKey: "awakeOnAC")
             UserDefaults.standard.set(policy.onBattery, forKey: "awakeOnBattery")
         })
@@ -110,7 +110,7 @@ private final class AppRuntime {
             if login.status == .enabled || login.status == .requiresApproval { try login.unregister() }
             if UserDefaults.standard.bool(forKey: "legacyLoginPending") {
                 do { try LegacyLogin(runner: runner, bundle: Bundle.main.bundleURL).remove() }
-                catch { warnings.append(L("Check the old LidAwake entry manually in Login Items & Extensions.")) }
+                catch { warnings.append(L("Check the old LidAware entry manually in Login Items & Extensions.")) }
             }
         }, data: {
             try checkLegacyRecovery()
@@ -134,7 +134,7 @@ private final class AppRuntime {
             result.unavailable = L("Previous sleep setting unresolved")
         } else if SleepAvailability.warningNeeded(policy: controller.policy, status: sleep.status) {
             switch sleep.status {
-            case .requiresApproval: result.unavailable = L("Approve LidAwake in Login Items & Extensions.")
+            case .requiresApproval: result.unavailable = L("Approve LidAware in Login Items & Extensions.")
             default: result.unavailable = L("Sleep policy paused. Enable the system service.")
             }
         }
@@ -148,7 +148,7 @@ private final class AppRuntime {
 
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-    private let workQueue = DispatchQueue(label: "local.lidawake.control", qos: .utility)
+    private let workQueue = DispatchQueue(label: "io.github.nikkikom.lidaware.control", qos: .utility)
     private let runtime = AppRuntime()
     private var state = MenuState()
     private var busy = false
@@ -158,7 +158,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var displayedSymbol: String?
     private var displayedIconDescription: String?
     private var refreshPending = false
-    private let loginQueue = DispatchQueue(label: "local.lidawake.login", qos: .utility)
+    private let loginQueue = DispatchQueue(label: "io.github.nikkikom.lidaware.login", qos: .utility)
     private var loginBusy = false
     private var loginChecked: TimeInterval?
     private var loginRetry = false
@@ -203,7 +203,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Existing installations keep applying their saved AC/battery choices.
-        UserDefaults.standard.register(defaults: ["offExternalOnLidClose": false, "lidAwakeEnabled": true])
+        UserDefaults.standard.register(defaults: ["offExternalOnLidClose": false, "lidAwareEnabled": true])
         NSApp.setActivationPolicy(.accessory)
         let menu = NSMenu()
         menu.delegate = self
@@ -399,7 +399,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let source = state.onAC ? L("AC power") : L("Battery")
         let status = state.unavailable ?? (state.external ? L("Managed externally") : state.awake.map { $0 ? L("Staying awake") : L("Sleep enabled") }
             ?? L("Sleep status unavailable"))
-        entries.append(MenuEntry(id: "enabled", title: "LidAwake", action: #selector(toggleEnabled),
+        entries.append(MenuEntry(id: "enabled", title: "LidAware", action: #selector(toggleEnabled),
                                  keyEquivalent: "e", state: state.policy.isEnabled ? .on : .off,
                                  enabled: controlsEnabled, style: .toggle,
                                  subtitle: "\(status) · \(source)", symbol: sleepSymbol))
@@ -420,7 +420,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if state.hasLegacyRule {
             item("migration", L("Remove Legacy Sleep Rules…"), #selector(cleanLegacy), enabled: controlsEnabled)
         }
-        item("uninstall-app", L("Uninstall LidAwake…"), #selector(uninstallApp), enabled: controlsEnabled && !loginBusy)
+        item("uninstall-app", L("Uninstall LidAware…"), #selector(uninstallApp), enabled: controlsEnabled && !loginBusy)
         entries.append(.separator("login-separator"))
         if UserDefaults.standard.bool(forKey: "legacyLoginPending") {
             item("legacy-login", L("Check Previous Login Item…"), #selector(checkPreviousLogin), enabled: controlsEnabled && !loginBusy)
@@ -430,7 +430,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             item("login-error", L("Launch at Login is unavailable"), #selector(showLoginError))
         }
         entries.append(.separator("about-separator"))
-        item("about", L("About LidAwake"), #selector(showAbout))
+        item("about", L("About LidAware"), #selector(showAbout))
         item("updates", checkingUpdates ? L("Checking for Updates…") : L("Check for Updates…"), #selector(checkForUpdates), enabled: !checkingUpdates)
         entries.append(.separator("quit-separator"))
         item("quit", L("Quit"), #selector(quitApp), key: "q", enabled: !terminating)
@@ -449,7 +449,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         statusItem.menu?.cancelTracking()
         let alert = NSAlert()
         alert.messageText = L("Check Previous Login Item…")
-        alert.informativeText = L("Check System Events for an older login item at this app’s path. If you moved LidAwake or denied access, check other paths in Login Items & Extensions first.")
+        alert.informativeText = L("Check System Events for an older login item at this app’s path. If you moved LidAware or denied access, check other paths in Login Items & Extensions first.")
         alert.addButton(withTitle: L("Cancel"))
         alert.addButton(withTitle: L("Check Login Item"))
         alert.addButton(withTitle: L("Already Checked Manually"))
@@ -494,7 +494,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                         }
                     } catch ControlError.canceled { throw ControlError.canceled }
                     catch {
-                        throw ControlError.message(L("Check the old LidAwake entry manually in Login Items & Extensions.") + "\n" + error.localizedDescription)
+                        throw ControlError.message(L("Check the old LidAware entry manually in Login Items & Extensions.") + "\n" + error.localizedDescription)
                     }
                     UserDefaults.standard.set(false, forKey: "legacyLoginPending")
                 }
@@ -504,7 +504,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 }
                 if login.status == .requiresApproval {
                     if toggle { DispatchQueue.main.async { SMAppService.openSystemSettingsLoginItems() } }
-                    throw ControlError.message(L("Approve LidAwake in Login Items & Extensions."))
+                    throw ControlError.message(L("Approve LidAware in Login Items & Extensions."))
                 }
                 return login.status == .enabled
             }
@@ -569,8 +569,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func promptSetup(afterSuccess: (() -> Void)? = nil) {
         statusItem.menu?.cancelTracking()
         let alert = NSAlert()
-        alert.messageText = L("Let LidAwake manage sleep automatically?")
-        alert.informativeText = L("Approve the signed LidAwake system service in Login Items & Extensions. It manages sleep and restores it if the app closes unexpectedly. No new sudoers rule is created.")
+        alert.messageText = L("Let LidAware manage sleep automatically?")
+        alert.informativeText = L("Approve the signed LidAware system service in Login Items & Extensions. It manages sleep and restores it if the app closes unexpectedly. No new sudoers rule is created.")
         alert.addButton(withTitle: L("Enable"))
         alert.addButton(withTitle: L("Not Now"))
         guard alert.runModal() == .alertFirstButtonReturn else { return }
@@ -605,11 +605,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         statusItem.menu?.cancelTracking()
         let alert = NSAlert()
         if trashCleanup {
-            alert.messageText = L("LidAwake was moved to Trash")
+            alert.messageText = L("LidAware was moved to Trash")
             alert.informativeText = L("Restore sleep and unregister the system service? Settings, login registration and recognized legacy rules will also be removed. Other copies will stay on disk.")
         } else {
-            alert.messageText = L("Uninstall LidAwake?")
-            alert.informativeText = L("Restore sleep, unregister the system service and login item, remove settings and recognized legacy rules, then move LidAwake to the Trash. This affects all users of the service.")
+            alert.messageText = L("Uninstall LidAware?")
+            alert.informativeText = L("Restore sleep, unregister the system service and login item, remove settings and recognized legacy rules, then move LidAware to the Trash. This affects all users of the service.")
         }
         alert.addButton(withTitle: L("Cancel"))
         alert.addButton(withTitle: L("Uninstall"))
@@ -643,7 +643,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             NSWorkspace.shared.recycle([Bundle.main.bundleURL]) { _, error in
                 DispatchQueue.main.async {
                     if let error = error {
-                        self.showError(L("LidAwake was uninstalled, but the app could not be moved to the Trash. Move it to the Trash yourself.\n\n") + error.localizedDescription)
+                        self.showError(L("LidAware was uninstalled, but the app could not be moved to the Trash. Move it to the Trash yourself.\n\n") + error.localizedDescription)
                     }
                     // Sleep is already restored and the daemon unregistered.
                     if self.gate.endUninstall(succeeded: true) { NSApp.reply(toApplicationShouldTerminate: true) } else { NSApp.terminate(nil) }
@@ -657,13 +657,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func showError(_ message: String) {
         statusItem.menu?.cancelTracking()
         let alert = NSAlert()
-        alert.messageText = L("LidAwake needs attention")
+        alert.messageText = L("LidAware needs attention")
         alert.informativeText = message
         alert.runModal()
     }
     @objc private func showAbout() {
         NSApp.activate(ignoringOtherApps: true)
-        let credits = NSMutableAttributedString(string: L("Developed by ") + ProjectInfo.developer + "\n")
+        let credits = NSMutableAttributedString(string: L("Fork maintained by %@. Based on LidAwake by TurboKach.", ProjectInfo.maintainer) + "\n")
         credits.append(NSAttributedString(string: ProjectInfo.repository.absoluteString,
                                           attributes: [.link: ProjectInfo.repository]))
         NSApp.orderFrontStandardAboutPanel(options: [.credits: credits, .applicationVersion: version])
@@ -678,13 +678,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 let alert = NSAlert()
                 switch result {
                 case .available(let latest, let url):
-                    alert.messageText = L("LidAwake %@ is available", latest)
+                    alert.messageText = L("LidAware %@ is available", latest)
                     alert.informativeText = L("You’re running %@. Open the release page to download the update.", version)
                     alert.addButton(withTitle: L("Open Release"))
                     alert.addButton(withTitle: L("Later"))
                     if alert.runModal() == .alertFirstButtonReturn { NSWorkspace.shared.open(url) }
                 case .current:
-                    alert.messageText = L("LidAwake is up to date")
+                    alert.messageText = L("LidAware is up to date")
                     alert.informativeText = L("You’re running version %@.", version)
                     alert.runModal()
                 case .noReleases:
@@ -698,7 +698,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 }
 
 @main
-struct LidAwakeMain {
+struct LidAwareMain {
     static func main() {
         signal(SIGPIPE, SIG_IGN)
         let app = NSApplication.shared

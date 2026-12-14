@@ -1,6 +1,6 @@
 import AppKit
 import XCTest
-@testable import LidAwakeCore
+@testable import LidAwareCore
 
 final class SwitchMenuRowTests: XCTestCase {
     private final class Target: NSObject {
@@ -9,7 +9,7 @@ final class SwitchMenuRowTests: XCTestCase {
     }
 
     private func entry(on: Bool, enabled: Bool = true) -> MenuEntry {
-        MenuEntry(id: "enabled", title: "LidAwake", action: #selector(Target.toggle), keyEquivalent: "e",
+        MenuEntry(id: "enabled", title: "LidAware", action: #selector(Target.toggle), keyEquivalent: "e",
                   state: on ? .on : .off, enabled: enabled, style: .toggle,
                   subtitle: "Staying awake · AC power", symbol: "cup.and.saucer.fill")
     }
@@ -24,7 +24,7 @@ final class SwitchMenuRowTests: XCTestCase {
         let statusIcon = try XCTUnwrap(row.subviews.compactMap { $0 as? NSImageView }.first)
         let originalImage = try XCTUnwrap(statusIcon.image)
         XCTAssertEqual(row.toggle.state, .on)
-        XCTAssertEqual(row.toggle.accessibilityLabel(), "LidAwake")
+        XCTAssertEqual(row.toggle.accessibilityLabel(), "LidAware")
         let frame = row.frame
         var notifications = 0
         let observer = NotificationCenter.default.addObserver(forName: NSMenu.didChangeItemNotification,

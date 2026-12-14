@@ -1,6 +1,6 @@
 import AppKit
 import XCTest
-@testable import LidAwakeCore
+@testable import LidAwareCore
 
 final class StableMenuTests: XCTestCase {
     private let action = #selector(NSObject.description)
@@ -38,7 +38,7 @@ final class StableMenuTests: XCTestCase {
         menu.autoenablesItems = false
         let renderer = StableMenu(menu: menu)
         func entries(enabled: Bool) -> [MenuEntry] {
-            [MenuEntry(id: "enabled", title: "Enable LidAwake", action: action, state: enabled ? .on : .off),
+            [MenuEntry(id: "enabled", title: "Enable LidAware", action: action, state: enabled ? .on : .off),
              MenuEntry(id: "ac", title: "Connected to Power", action: action, state: .on, enabled: enabled, indentationLevel: 1),
              MenuEntry(id: "battery", title: "On Battery", action: action, enabled: enabled, indentationLevel: 1)]
         }

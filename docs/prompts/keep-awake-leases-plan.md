@@ -1,4 +1,3 @@
-<!-- /autoplan restore point: /Users/turbokach/.gstack/projects/TurboKach-LidAwake/main-autoplan-restore-20260527-165654.md -->
 # Keep-Awake Leases — plan
 
 > **Safety correction (2026-09-14; takes precedence over the historical review below).**

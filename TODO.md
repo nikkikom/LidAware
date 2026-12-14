@@ -1,8 +1,8 @@
-# LidAwake — Ideas / TODO
+# LidAware — Ideas / TODO
 
 ## Auto-off when watched processes finish
 
-Let LidAwake stay awake only as long as specific work is running, then turn
+Let LidAware stay awake only as long as specific work is running, then turn
 itself off automatically. This remains planned; see the
 [lease plan](docs/prompts/keep-awake-leases-plan.md), including the requirement for finite
 expiry even when an interactive owner process remains alive after an interruption.
@@ -24,7 +24,7 @@ expiry even when an interactive owner process remains alive after an interruptio
   - Hybrid: poll by name for non-cooperating apps, accept explicit signals for
     cooperating ones.
 - How is the watch list configured? Menu UI vs. a config file (e.g.
-  `~/.config/lidawake/watch.json`).
+  `~/.config/lidaware/watch.json`).
 - What if the user manually toggles off mid-watch — does auto-management pause?
 - Should it only re-enable sleep, or also notify ("All jobs done — sleep
   re-enabled")?
@@ -54,7 +54,7 @@ sleeps on battery (to protect battery life / avoid a hot bag).
 
 **Implementation notes:**
 - `disablesleep` is a single global setting, even when `-b` or `-c` is supplied.
-  LidAwake stores both source policies itself and sends the current source's desired
+  LidAware stores both source policies itself and sends the current source's desired
   value to its sole sleep worker using `pmset -a disablesleep <0|1>`.
 - Detect the current source and live changes via `IOPSNotificationCreateRunLoopSource`
   / `IOPSCopyPowerSourcesInfo` (IOKit), or poll `pmset -g batt`.
@@ -63,7 +63,7 @@ sleeps on battery (to protect battery life / avoid a hot bag).
   and apply, then push to `pmset` on source change).
 
 **Open questions:**
-- Where to persist config (a small JSON in `~/.config/lidawake/`, or
+- Where to persist config (a small JSON in `~/.config/lidaware/`, or
   `UserDefaults`).
 - On battery, should an in-progress "stay awake" (e.g. from the watched-process
   feature above) win, or should battery policy always force sleep?

@@ -51,13 +51,13 @@ jobs:
           xcrun notarytool store-credentials "$NOTARY_PROFILE" --key "$dir/key.p8" --key-id "$ASC_KEY_ID" --issuer "$ASC_ISSUER"
           unset P12_BASE64 P12_PASSWORD ASC_KEY_BASE64
           ./release.sh
-          shasum -a 256 -c LidAwake.dmg.sha256
+          shasum -a 256 -c LidAware.dmg.sha256
       - uses: actions/attest-build-provenance@v3
         with:
-          subject-path: LidAwake.dmg
+          subject-path: LidAware.dmg
       - name: Stage verified files for owner review
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" --draft --verify-tag LidAwake.dmg LidAwake.dmg.sha256 \
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag LidAware.dmg LidAware.dmg.sha256 \
             --notes "Commit $GITHUB_SHA · Build $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"

@@ -1,8 +1,9 @@
 import Foundation
 
 public enum ProjectInfo {
-    public static let developer = "TurboKach"
-    public static let repository = URL(string: "https://github.com/TurboKach/LidAwake")!
+    public static let maintainer = "nikkikom"
+    static let slug = "\(maintainer)/LidAware"
+    public static let repository = URL(string: "https://github.com/\(slug)")!
     public static let releases = repository.appendingPathComponent("releases")
 }
 
@@ -28,11 +29,11 @@ public enum UpdateResult: Equatable {
 public struct GitHubUpdates {
     public init() {}
     public func check(currentVersion: String) async throws -> UpdateResult {
-        var request = URLRequest(url: URL(string: "https://api.github.com/repos/TurboKach/LidAwake/releases/latest")!)
+        var request = URLRequest(url: URL(string: "https://api.github.com/repos/\(ProjectInfo.slug)/releases/latest")!)
         request.timeoutInterval = 20
         request.cachePolicy = .reloadIgnoringLocalCacheData
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
-        request.setValue("LidAwake/\(currentVersion)", forHTTPHeaderField: "User-Agent")
+        request.setValue("LidAware/\(currentVersion)", forHTTPHeaderField: "User-Agent")
         request.setValue("2026-03-10", forHTTPHeaderField: "X-GitHub-Api-Version")
         let (data, response) = try await URLSession.shared.data(for: request)
         guard let response = response as? HTTPURLResponse else {
@@ -60,7 +61,7 @@ public struct GitHubUpdates {
         }
         guard latest > current else { return .current }
         guard release.html_url.scheme == "https", release.html_url.host == "github.com",
-              release.html_url.path.hasPrefix("/TurboKach/LidAwake/releases/tag/") else {
+              release.html_url == ProjectInfo.releases.appendingPathComponent("tag").appendingPathComponent(release.tag_name) else {
             throw ControlError.message("GitHub returned an unexpected release link.")
         }
         return .available(version: release.tag_name, url: release.html_url)

@@ -9,14 +9,14 @@ esac
 ./release.sh --sign-only
 if [ "${1:-}" = --no-install ]; then exit 0; fi
 
-DEST="/Applications/LidAwake.app"
+DEST="/Applications/LidAware.app"
 if [ -e "$DEST" ]; then
     read -r -p "$DEST already exists. Overwrite? [y/N] " reply
     case "$reply" in
         [yY]*) ;;
-        *) echo "Skipped install. Open LidAwake.app to test locally."; exit 0 ;;
+        *) echo "Skipped install. Open LidAware.app to test locally."; exit 0 ;;
     esac
 fi
 rm -rf "$DEST"
-cp -R LidAwake.app "$DEST"
+cp -R LidAware.app "$DEST"
 echo "Installed to $DEST"

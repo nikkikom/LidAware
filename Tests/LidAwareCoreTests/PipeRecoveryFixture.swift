@@ -1,6 +1,6 @@
 // Legacy pipe harness for recovery tests only. Not included in either executable.
 #if !RECOVERY_TEST
-@testable import LidAwakeCore
+@testable import LidAwareCore
 #endif
 import Foundation
 import Darwin
@@ -65,7 +65,7 @@ public enum SleepWorker {
         for attempt in 0..<3 {
             do { try session.stop(); return 0 } catch {
                 if attempt == 2 {
-                    fputs("LidAwake could not restore sleep: \(error.localizedDescription)\n", stderr)
+                    fputs("LidAware could not restore sleep: \(error.localizedDescription)\n", stderr)
                 } else { Thread.sleep(forTimeInterval: 1) }
             }
         }
@@ -156,7 +156,7 @@ public final class SleepWorkerClient: SleepControlling {
 
     private func request(_ request: WorkerRequest) throws -> WorkerReply {
         guard started, !closed, process.isRunning else {
-            throw ControlError.message("Sleep recovery is not running. Quit and reopen LidAwake.")
+            throw ControlError.message("Sleep recovery is not running. Quit and reopen LidAware.")
         }
         do { try input.fileHandleForWriting.write(contentsOf: JSONEncoder().encode(request) + Data([10])) }
         catch { disconnect(); throw error }
@@ -189,7 +189,7 @@ public final class SleepWorkerClient: SleepControlling {
                 return try JSONDecoder().decode(WorkerReply.self, from: line)
             }
             let remaining = deadline - ProcessInfo.processInfo.systemUptime
-            guard remaining > 0 else { throw ControlError.message("Sleep recovery is not responding. Quit and reopen LidAwake.") }
+            guard remaining > 0 else { throw ControlError.message("Sleep recovery is not responding. Quit and reopen LidAware.") }
             var descriptor = pollfd(fd: output.fileHandleForReading.fileDescriptor,
                                     events: Int16(POLLIN | POLLHUP), revents: 0)
             let result = poll(&descriptor, 1, Int32(remaining * 1000))
@@ -199,7 +199,7 @@ public final class SleepWorkerClient: SleepControlling {
             let count = Darwin.read(output.fileHandleForReading.fileDescriptor, &bytes, bytes.count)
             if count < 0 && errno == EINTR { continue }
             guard count > 0 else {
-                throw ControlError.message("Sleep recovery stopped. Quit and reopen LidAwake.")
+                throw ControlError.message("Sleep recovery stopped. Quit and reopen LidAware.")
             }
             buffer.append(contentsOf: bytes.prefix(count))
             guard buffer.count < 65536 else { throw ControlError.message("Invalid sleep recovery response.") }
@@ -223,7 +223,7 @@ final class SessionLock {
         guard fstat(descriptor, &info) == 0, info.st_mode & S_IFMT == S_IFREG,
               info.st_mode & 0o222 == 0, info.st_nlink == 1, flock(descriptor, LOCK_EX | LOCK_NB) == 0 else {
             close(descriptor)
-            throw ControlError.message("Another LidAwake session is running or recovering sleep. Close it and try again.")
+            throw ControlError.message("Another LidAware session is running or recovering sleep. Close it and try again.")
         }
     }
     deinit { close(descriptor) }

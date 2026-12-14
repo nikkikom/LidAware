@@ -1,4 +1,4 @@
-@testable import LidAwakeCore
+@testable import LidAwareCore
 import Foundation
 
 public final class LoginItems {

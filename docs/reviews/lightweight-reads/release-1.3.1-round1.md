@@ -1,4 +1,4 @@
-# codex challenge — range d8da8efdcae0d9bab62fdbc70a7b0a931a530847..dee2b719deb11cfa36a89eaac2ce6c05dfae322b — checkout /Users/turbokach/Dev/LidAwake — model gpt-6.2-sol/medium — exit 0 — 151s
+# codex challenge — range d8da8efdcae0d9bab62fdbc70a7b0a931a530847..dee2b719deb11cfa36a89eaac2ce6c05dfae322b — checkout . — model gpt-6.2-sol/medium — exit 0 — 151s
 docs/prompts/lightweight-reads-plan.md:23 — `release.sh` builds the current working tree, so tagging `v1.3.1` and then packaging from a dirty or advanced checkout can publish a DMG that differs from the tag. The checksum still passes because it covers the DMG produced by that build.
 
 docs/prompts/lightweight-reads-plan.md:41 — The lag experiment polls indefinitely if a successful `pmset` command never produces the expected registry value. If the experiment stalls or is interrupted after writing `1`, the final restore is skipped and there is no worker journal to recover it.

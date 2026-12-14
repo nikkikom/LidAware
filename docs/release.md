@@ -10,16 +10,16 @@ If there are multiple identities, set SIGN_IDENTITY to the exact name or SHA-1 f
 1. With two-factor authentication enabled, create an [app-specific password](https://support.apple.com/en-us/102654)
    for the developer account. Run ./release.sh --setup in Terminal. Enter the account email
    and paste the app-specific password only at Apple's secure prompt. The command validates
-   and saves credentials in the LidAwake Keychain profile. It updates that profile if present.
+   and saves credentials in the LidAwake Keychain profile (kept for compatibility). It updates that profile if present.
    To reuse another notarytool profile, export NOTARY_PROFILE with its name instead.
 2. Run ./release.sh --check to check tools, identity and access to Apple without uploading.
 3. Choose one build command from the project root.
 
 | Command | Output | Sent to Apple for notarization |
 | --- | --- | --- |
-| ./release.sh --sign-only | Signed LidAwake.app | No |
-| ./release.sh --app | Signed LidAwake.app with stapled ticket | Temporary ZIP containing the app |
-| ./release.sh --dmg or ./release.sh | Signed LidAwake.dmg with stapled ticket and SHA-256 file | DMG containing the app |
+| ./release.sh --sign-only | Signed LidAware.app | No |
+| ./release.sh --app | Signed LidAware.app with stapled ticket | Temporary ZIP containing the app |
+| ./release.sh --dmg or ./release.sh | Signed LidAware.dmg with stapled ticket and SHA-256 file | DMG containing the app |
 
 Build commands replace the local app bundle. The helper is signed before the outer bundle. Both must satisfy the same-team Developer ID XPC requirements. Signing requests a secure timestamp.
 For a DMG release distribute the DMG. For a standalone app use --app, which attaches
@@ -43,8 +43,8 @@ the stapled ticket and stages a draft with the hash and build reference. Never e
 signing secrets to pull requests. The ordinary CI workflow needs no credentials.
 
 Before publication, download the draft assets into a fresh directory. Check the digest with
-`shasum -a 256 -c LidAwake.dmg.sha256`. Verify the attestation with
-`gh attestation verify LidAwake.dmg --repo OWNER/LidAwake --source-digest COMMIT_SHA`
+`shasum -a 256 -c LidAware.dmg.sha256`. Verify the attestation with
+`gh attestation verify LidAware.dmg --repo nikkikom/LidAware --source-digest COMMIT_SHA`
 using the actual owner and full tag commit. Check the displayed signing identity, install
 from the quarantined download on a separate Mac, test both languages and Automation consent,
 and confirm the location and ownership of the installed app. Publish only after review.

@@ -1,4 +1,4 @@
-# codex challenge — range feb1c0b5ed4cf4eafc115790486de0cc9e87209a..21144f10294c2f60ec206b3fd309ef107f4fd4f0 — checkout /Users/turbokach/Dev/LidAwake — model gpt-6-astra/medium — exit 0 — 87s
+# codex challenge — range feb1c0b5ed4cf4eafc115790486de0cc9e87209a..21144f10294c2f60ec206b3fd309ef107f4fd4f0 — checkout . — model gpt-6-astra/medium — exit 0 — 87s
 Sources/LidAwakeCore/Uninstaller.swift:43 — Stopping the worker releases the global session lock before the admin prompt; launching another instance during that prompt lets cleanup race its writes, remove its recovery journal, and revoke restoration permissions while sleep remains disabled.
 
 Sources/LidAwakeCore/SleepControl.swift:47 — With `SleepDisabled=1`, the probe checks only permission to write `1`; a sudo policy denying `0` passes acquisition, but disabling keep-awake and quitting cannot restore sleep.

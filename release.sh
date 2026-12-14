@@ -3,9 +3,9 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-APP="LidAwake.app"
-DMG="LidAwake.dmg"
-VOLNAME="LidAwake"
+APP="LidAware.app"
+DMG="LidAware.dmg"
+VOLNAME="LidAware"
 STAGING="dmg-staging"
 
 usage() {
@@ -78,14 +78,14 @@ notarize() {
 }
 
 ./scripts/build-app.sh native
-test "$(lipo -archs "$APP/Contents/MacOS/LidAwake")" = arm64
-codesign --force --options runtime --identifier local.lidawake.helper --timestamp --sign "$SIGN_IDENTITY" "$APP/Contents/MacOS/LidAwakeHelper"
-codesign --force --options runtime --entitlements scripts/LidAwake.entitlements --timestamp --sign "$SIGN_IDENTITY" "$APP"
+test "$(lipo -archs "$APP/Contents/MacOS/LidAware")" = arm64
+codesign --force --options runtime --identifier io.github.nikkikom.lidaware.helper --timestamp --sign "$SIGN_IDENTITY" "$APP/Contents/MacOS/LidAwareHelper"
+codesign --force --options runtime --entitlements scripts/LidAware.entitlements --timestamp --sign "$SIGN_IDENTITY" "$APP"
 ./scripts/check-build.sh native
 # Verify the same peer requirements that the two XPC endpoints enforce.
-for peer in "$APP" "$APP/Contents/MacOS/LidAwakeHelper"; do
-    identifier=local.lidawake
-    if [ "$peer" != "$APP" ]; then identifier=local.lidawake.helper; fi
+for peer in "$APP" "$APP/Contents/MacOS/LidAwareHelper"; do
+    identifier=io.github.nikkikom.lidaware
+    if [ "$peer" != "$APP" ]; then identifier=io.github.nikkikom.lidaware.helper; fi
     codesign --verify --strict -R="anchor apple generic and identifier \"$identifier\" and certificate leaf[subject.OU] = \"$team\" and certificate leaf[field.1.2.840.113635.100.6.1.13] exists" "$peer"
     codesign -dv --verbose=4 "$peer" 2>&1 | grep '^Authority=Developer ID Application:'
 done
@@ -175,7 +175,7 @@ hdiutil attach -readwrite -noautoopen -mountpoint "$MOUNT" -plist rw.dmg > "$WOR
 candidate=$(/usr/libexec/PlistBuddy -c 'Print :system-entities:0:dev-entry' "$WORK/attach.plist")
 [[ "$candidate" =~ ^/dev/disk[0-9]+(s[0-9]+)?$ ]] || exit 1
 DEVICE=$candidate
-test -d "$MOUNT/LidAwake.app"
+test -d "$MOUNT/LidAware.app"
 sleep 1
 
 osascript - "$MOUNT" <<APPLESCRIPT || echo "  (Finder styling skipped — grant Automation access and re-run for the layout)" >&2
@@ -194,7 +194,7 @@ tell application "Finder"
         set icon size of opts to 112
         set text size of opts to 12
         set background picture of opts to file ".background:background.tiff"
-        set position of item "LidAwake.app" of container window to {150, 205}
+        set position of item "LidAware.app" of container window to {150, 205}
         set position of item "Applications" of container window to {470, 205}
         close
         open

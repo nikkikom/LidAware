@@ -1,8 +1,8 @@
 // Checks that Localization/Localizable.xcstrings and the L("…") calls in
-// LidAwake.swift agree. Run from the repository root through check-strings.sh.
+// LidAware.swift agree. Run from the repository root through check-strings.sh.
 import Foundation
 
-let sourcePath = "LidAwake.swift"
+let sourcePath = "LidAware.swift"
 let catalogPath = "Localization/Localizable.xcstrings"
 
 var violations: [String] = []

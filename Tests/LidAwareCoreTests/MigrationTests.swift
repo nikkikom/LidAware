@@ -1,6 +1,6 @@
 import XCTest
 import ServiceManagement
-@testable import LidAwakeCore
+@testable import LidAwareCore
 
 final class MigrationTests: XCTestCase {
     private var directory: URL!

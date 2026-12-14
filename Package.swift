@@ -3,20 +3,20 @@ import PackageDescription
 import Foundation
 
 let package = Package(
-    name: "LidAwake",
+    name: "LidAware",
     defaultLocalization: "en",
     platforms: [.macOS("27.0")],
-    products: [.executable(name: "LidAwake", targets: ["LidAwake"]),
-               .executable(name: "LidAwakeHelper", targets: ["LidAwakeHelper"])],
+    products: [.executable(name: "LidAware", targets: ["LidAware"]),
+               .executable(name: "LidAwareHelper", targets: ["LidAwareHelper"])],
     targets: [
-        .target(name: "LidAwakeCore"),
-        .executableTarget(name: "LidAwakeHelper", dependencies: ["LidAwakeCore"]),
-        .executableTarget(name: "LidAwake", dependencies: ["LidAwakeCore"], path: ".",
-            exclude: ["CLAUDE.md", "CLAUDE.local.md", "LidAwake.dmg.sha256", "Sources", "Tests", "scripts", "docs", "Localization", "README.md", "TODO.md",
+        .target(name: "LidAwareCore"),
+        .executableTarget(name: "LidAwareHelper", dependencies: ["LidAwareCore"]),
+        .executableTarget(name: "LidAware", dependencies: ["LidAwareCore"], path: ".",
+            exclude: ["CLAUDE.md", "CLAUDE.local.md", "LidAware.dmg.sha256", "Sources", "Tests", "scripts", "docs", "Localization", "README.md", "TODO.md",
                       "AppIcon.icns", "build.sh", "release.sh", "make-icon.sh", "Info.plist",
-                      "LidAwake.app", "LidAwake.dmg", "LidAwake", "dmg-staging", "rw.dmg"]
+                      "LidAware.app", "LidAware.dmg", "LidAware", "dmg-staging", "rw.dmg"]
                 .filter { FileManager.default.fileExists(atPath: $0) },
-            sources: ["LidAwake.swift"]),
-        .testTarget(name: "LidAwakeCoreTests", dependencies: ["LidAwakeCore"])
+            sources: ["LidAware.swift"]),
+        .testTarget(name: "LidAwareCoreTests", dependencies: ["LidAwareCore"])
     ]
 )
