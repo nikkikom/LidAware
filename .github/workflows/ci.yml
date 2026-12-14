@@ -5,13 +5,9 @@ on:
 permissions:
   contents: read
 jobs:
-  test-and-build:
+  static-checks:
     runs-on: macos-latest
     steps:
-      - name: Require macOS 27 and Xcode 27 or later
-        run: |
-          test "$(sw_vers -productVersion | cut -d. -f1)" -ge 27
-          test "$(xcrun --show-sdk-version | cut -d. -f1)" -ge 27
       - uses: actions/checkout@v4
       - name: Check shell scripts
         run: |
@@ -20,6 +16,17 @@ jobs:
           done
       - name: Check UI strings
         run: ./scripts/check-strings.sh
+      - name: Validate bundle metadata
+        run: plutil -lint Info.plist scripts/*.plist scripts/*.entitlements
+  test-and-build:
+    # Private runners only receive trusted protected pushes. A PR always uses GitHub-hosted hardware.
+    runs-on: ${{ (github.event_name == 'push' && github.ref_protected && vars.MACOS_27_RUNNER) || 'macos-latest' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify native toolchain
+        run: ./scripts/check-toolchain.sh
       - name: Run regression tests
         run: swift test
       - name: Verify recovery after process death

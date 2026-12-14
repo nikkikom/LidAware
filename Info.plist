@@ -12,5 +12,7 @@
     <key>CFBundleIconFile</key>       <string>AppIcon</string>
     <key>LSMinimumSystemVersion</key> <string>27.0</string>
     <key>LSUIElement</key>            <true/>
+    <key>NSAppleEventsUsageDescription</key>
+    <string>Check and remove the old LidAwake login item during migration.</string>
 </dict>
 </plist>

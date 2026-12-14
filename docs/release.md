@@ -48,3 +48,17 @@ Before publication, download the draft assets into a fresh directory. Check the 
 using the actual owner and full tag commit. Check the displayed signing identity, install
 from the quarantined download on a separate Mac, test both languages and Automation consent,
 and confirm the location and ownership of the installed app. Publish only after review.
+
+## Choosing a GitHub Actions runner
+
+Shell, plist and localization checks run separately on macos-latest.
+Native jobs check the architecture, OS and selected SDK before running tests.
+A missing macOS 27 arm64 toolchain fails the job and blocks release.
+
+Set repository variable MACOS_27_RUNNER to a compatible runner label for protected
+pushes and MACOS_27_RELEASE_RUNNER for protected release tags. Both default to
+macos-latest. Pull requests and unprotected pushes always use GitHub-hosted
+macos-latest. Until that image supports the target, run the full suite locally
+and expect the native PR job to fail. Use only disposable, isolated, trusted
+runners for signing. The release job configures a temporary signing keychain.
+Keep it separate from PR workloads and personal Keychains.

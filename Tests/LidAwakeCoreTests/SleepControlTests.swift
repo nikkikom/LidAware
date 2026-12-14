@@ -5,11 +5,9 @@ final class FakePower: PowerSettings {
     var awake = false
     var readError: Error?
     var writeError: Error?
-    var permissionError: Error?
     var writes = [Bool]()
     var beforeWrite: ((Bool) -> Void)?
     func read() throws -> Bool { if let error = readError { throw error }; return awake }
-    func requireAutomaticControl() throws { if let error = permissionError { throw error } }
     func write(_ value: Bool) throws {
         beforeWrite?(value)
         writes.append(value)
@@ -92,16 +90,13 @@ final class SleepControlTests: XCTestCase {
         XCTAssertFalse(power.awake)
     }
 
-    func testCannotEnableWithoutDurableRecoveryOrPermission() throws {
-        for failure in ["journal", "permission"] {
-            let power = FakePower(), journal = MemoryJournal()
-            if failure == "journal" { journal.failure = ControlError.message("disk full") }
-            else { power.permissionError = ControlError.message("setup missing") }
-            let session = try SleepSession(settings: power, journal: journal)
-            XCTAssertThrowsError(try session.setAwake(true))
-            XCTAssertTrue(power.writes.isEmpty)
-            XCTAssertFalse(journal.pending)
-        }
+    func testCannotEnableWithoutDurableRecovery() throws {
+        let power = FakePower(), journal = MemoryJournal()
+        journal.failure = ControlError.message("disk full")
+        let session = try SleepSession(settings: power, journal: journal)
+        XCTAssertThrowsError(try session.setAwake(true))
+        XCTAssertTrue(power.writes.isEmpty)
+        XCTAssertFalse(journal.pending)
     }
 
     func testUnknownStatusNeverBecomesSleepEnabled() throws {
@@ -426,7 +421,6 @@ final class SleepControlTests: XCTestCase {
     func testExternalOverrideSurvivesToggleAndQuit() throws {
         let power = FakePower(), journal = MemoryJournal()
         power.awake = true
-        power.permissionError = ControlError.message("unexpected probe")
         let session = try SleepSession(settings: power, journal: journal)
         for requested in [false, true, false] { try session.setAwake(requested) }
         try session.stop()
@@ -440,7 +434,6 @@ final class SleepControlTests: XCTestCase {
             var writes = [Bool]()
             func read() throws -> Bool { writes.last ?? false }
             func currentState() throws -> Bool { throw ControlError.message("reporting failed") }
-            func requireAutomaticControl() throws {}
             func write(_ value: Bool) throws { writes.append(value) }
         }
         let power = ReportingFailure()
@@ -509,7 +502,6 @@ final class SleepControlTests: XCTestCase {
         func read() throws -> Bool {
             try PMSet.parse(ProcessCommandRunner().run("/bin/echo", ["SleepDisabled 0"], timeout: 5).stdout)
         }
-        func requireAutomaticControl() throws {}
         func write(_ awake: Bool) throws {}
     }
 

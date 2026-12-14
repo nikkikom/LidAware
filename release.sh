@@ -80,7 +80,7 @@ notarize() {
 ./scripts/build-app.sh native
 test "$(lipo -archs "$APP/Contents/MacOS/LidAwake")" = arm64
 codesign --force --options runtime --identifier local.lidawake.helper --timestamp --sign "$SIGN_IDENTITY" "$APP/Contents/MacOS/LidAwakeHelper"
-codesign --force --options runtime --timestamp --sign "$SIGN_IDENTITY" "$APP"
+codesign --force --options runtime --entitlements scripts/LidAwake.entitlements --timestamp --sign "$SIGN_IDENTITY" "$APP"
 ./scripts/check-build.sh native
 # Verify the same peer requirements that the two XPC endpoints enforce.
 for peer in "$APP" "$APP/Contents/MacOS/LidAwakeHelper"; do

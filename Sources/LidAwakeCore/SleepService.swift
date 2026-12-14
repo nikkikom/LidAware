@@ -50,6 +50,14 @@ final class ServiceSession {
         return ((try? sleep.isAwake()).map { $0 ? 1 : 0 } ?? -1, sleep.ownsOverride)
     }
 
+    // A background app may release its existing session, never reserve an idle one.
+    func releaseBackground(_ client: UUID) throws {
+        guard owner == nil || owner == client else {
+            throw ControlError.message("Another LidAwake session is active.")
+        }
+        try disconnect(client)
+    }
+
     func owns(_ client: UUID) -> Bool { owner == client && sleep.ownsOverride }
 
     func disconnect(_ client: UUID) throws {
@@ -84,10 +92,16 @@ private final class Endpoint: NSObject, SleepProtocol {
             guard !self.closed, let op = SleepOperation(rawValue: operation) else {
                 reply(-1, false, "Invalid sleep request."); return
             }
-            if op != .restore && !self.server.activeUser(self.uid) {
-                try? self.server.session.disconnect(self.id)
-                self.server.retry()
-                reply(-1, false, "Only the active console user can control sleep."); return
+            if !self.server.activeUser(self.uid) {
+                do {
+                    try self.server.session.releaseBackground(self.id)
+                    if op == .restore { reply(-1, false, nil) }
+                    else { reply(-1, false, "Only the active console user can control sleep.") }
+                } catch {
+                    self.server.retry()
+                    reply(-1, false, error.localizedDescription)
+                }
+                return
             }
             do {
                 let (state, owned) = try self.server.session.execute(op, client: self.id)
@@ -155,21 +169,24 @@ public final class SleepDaemon: NSObject, NSXPCListenerDelegate {
 }
 
 // Reply handlers run on XPC queues. Never use a synchronous proxy with an unlimited wait.
-private final class Response {
-    let ready = DispatchSemaphore(value: 0)
+final class ServiceResponse {
+    typealias Reply = (Int, Bool, String?)
+    private let ready = DispatchSemaphore(value: 0)
     private let lock = NSLock()
-    private var value: (Int, Bool, String?)?
-    func finish(_ state: Int, _ owned: Bool, _ error: String?) {
+    private var value: Result<Reply, Error>?
+
+    func finish(_ result: Result<Reply, Error>) {
         lock.lock(); defer { lock.unlock() }
         guard value == nil else { return }
-        value = (state, owned, error)
+        value = result
         ready.signal()
     }
-    func wait() throws -> (Int, Bool, String?) {
-        guard ready.wait(timeout: .now() + 55) == .success, let value else {
+
+    func wait(timeout: TimeInterval) throws -> Reply {
+        guard ready.wait(timeout: .now() + timeout) == .success, let value else {
             throw ControlError.message("Sleep service timed out. Check Login Items & Extensions.")
         }
-        return value
+        return try value.get()
     }
 }
 
@@ -178,10 +195,20 @@ public final class ServiceClient: SleepControlling {
     private var connection: NSXPCConnection?
     public private(set) var owned = false
     private var uncertain = false
+    private var reconnectAfter: TimeInterval?
     public var connected: Bool { connection != nil }
-    public var enabled: Bool { service.status == .enabled }
+    private let testEndpoint: NSXPCListenerEndpoint?
+    private let timeout: TimeInterval
+    public var enabled: Bool { testEndpoint != nil || service.status == .enabled }
+    public var status: SMAppService.Status { service.status }
     public var needsApproval: Bool { service.status == .requiresApproval }
-    public init() {}
+    public init() { testEndpoint = nil; timeout = 55 }
+
+    // Only the in-process test fixture supplies an anonymous listener.
+    init(endpoint: NSXPCListenerEndpoint, timeout: TimeInterval = 2) {
+        self.testEndpoint = endpoint
+        self.timeout = timeout
+    }
 
     public func register() throws {
         guard Bundle.main.bundleURL.deletingLastPathComponent().standardizedFileURL.path == "/Applications" else {
@@ -199,31 +226,58 @@ public final class ServiceClient: SleepControlling {
 
     private func request(_ op: SleepOperation) throws -> Int {
         guard enabled else { throw ControlError.message("Enable the LidAwake background service in System Settings.") }
+        if let retry = reconnectAfter {
+            guard ProcessInfo.processInfo.systemUptime >= retry else {
+                throw ControlError.message("Waiting for the previous sleep session to close.")
+            }
+            // Never resend an ambiguous write without a fresh status round trip.
+            if op != .status { _ = try request(.status) }
+        }
         if connection == nil {
-            let channel = NSXPCConnection(machServiceName: ServiceIdentity.label, options: .privileged)
-            channel.setCodeSigningRequirement(try ServiceIdentity.requirement(for: ServiceIdentity.label))
+            let channel: NSXPCConnection
+            if let testEndpoint {
+                channel = NSXPCConnection(listenerEndpoint: testEndpoint)
+            } else {
+                channel = NSXPCConnection(machServiceName: ServiceIdentity.label, options: .privileged)
+                channel.setCodeSigningRequirement(try ServiceIdentity.requirement(for: ServiceIdentity.label))
+            }
             channel.remoteObjectInterface = NSXPCInterface(with: SleepProtocol.self)
             channel.interruptionHandler = { [weak channel] in channel?.invalidate() }
             channel.resume()
             connection = channel
         }
-        let response = Response()
+        let response = ServiceResponse()
         guard let proxy = connection?.remoteObjectProxyWithErrorHandler({ error in
-            response.finish(-1, false, error.localizedDescription)
-        }) as? SleepProtocol else { throw ControlError.message("Cannot connect to LidAwakeHelper.") }
-        let previouslyUncertain = uncertain
+            response.finish(.failure(error))
+        }) as? SleepProtocol else {
+            transportLost()
+            throw ControlError.message("Cannot connect to LidAwakeHelper.")
+        }
         if op == .enable { uncertain = true }
-        proxy.perform(op.rawValue, reply: response.finish)
-        let result: (Int, Bool, String?)
-        do { result = try response.wait() } catch { disconnect(); throw error }
-        if let message = result.2 {
-            if op == .enable && !result.1 { uncertain = previouslyUncertain }
-            disconnect()
-            throw ControlError.message(message)
+        proxy.perform(op.rawValue) { state, owned, error in
+            response.finish(.success((state, owned, error)))
+        }
+        let result: ServiceResponse.Reply
+        do { result = try response.wait(timeout: timeout) }
+        catch {
+            // Only a transport failure makes the result unknowable. The next
+            // status poll reconnects; never replay an ambiguous write here.
+            transportLost()
+            throw error
         }
         owned = result.1
+        if let message = result.2 {
+            if reconnectAfter == nil { uncertain = false }
+            throw ControlError.message(message)
+        }
+        reconnectAfter = nil
         uncertain = false
         return result.0
+    }
+
+    private func transportLost() {
+        disconnect()
+        reconnectAfter = ProcessInfo.processInfo.systemUptime + 0.3
     }
 
     private func disconnect() { connection?.invalidate(); connection = nil }

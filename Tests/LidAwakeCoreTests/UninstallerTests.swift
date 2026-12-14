@@ -38,7 +38,7 @@ final class UninstallerTests: XCTestCase {
     @discardableResult
     private func run(_ login: FakeLogin) throws -> Bool {
         try Uninstaller(login: login, rules: setup, dataDirectory: data).run(
-            requireSession: {}, verifyRestored: true, stopSleep: { stops += 1 }, resumeSleep: { resumes += 1 }, removeSettings: { settingsRemoved = true })
+            requireSession: {}, stopSleep: { stops += 1 }, resumeSleep: { resumes += 1 }, removeSettings: { settingsRemoved = true })
     }
     private var legacy: String { directory.appendingPathComponent("lidawake").path }
 
@@ -56,7 +56,7 @@ final class UninstallerTests: XCTestCase {
         let login = FakeLogin(enabled: true)
         let uninstaller = Uninstaller(login: login, rules: setup, dataDirectory: data)
         XCTAssertThrowsError(try uninstaller.run(requireSession: { throw ControlError.message("busy") },
-            verifyRestored: false, stopSleep: { XCTFail() }, resumeSleep: { XCTFail() }, removeSettings: { XCTFail() }))
+            stopSleep: { XCTFail() }, resumeSleep: { XCTFail() }, removeSettings: { XCTFail() }))
         XCTAssertTrue(login.enabled)
         XCTAssertTrue(runner.scripts.isEmpty)
         XCTAssertTrue(FileManager.default.fileExists(atPath: data.path))
@@ -71,8 +71,7 @@ final class UninstallerTests: XCTestCase {
             return CommandOutput()
         }
         let uninstaller = Uninstaller(login: login, rules: setup, dataDirectory: data)
-        XCTAssertThrowsError(try uninstaller.run(requireSession: {}, verifyRestored: false,
-            allowRuleOnly: { _ in true }, stopSleep: { self.stops += 1 }, resumeSleep: {}, removeSettings: { XCTFail() })) {
+        XCTAssertThrowsError(try uninstaller.run(requireSession: {}, allowRuleOnly: { _ in true }, stopSleep: { self.stops += 1 }, resumeSleep: {}, removeSettings: { XCTFail() })) {
             guard case Uninstaller.Failure.incomplete = $0 else { return XCTFail("\($0)") }
         }
         XCTAssertEqual(stops, 1)

@@ -35,3 +35,18 @@ ioreg -r -c IOPMrootDomain -d 1 and check SleepDisabled after each transition.
    Test Finder Trash separately. Reinstall and use the menu if cleanup could not run.
 6. Verify CPU, process counts and memory over a long idle run. Confirm the daemon does
    not launch repeated pmset commands when policy and registry readings remain stable.
+
+## Upgrade regression checklist
+
+- Leave a saved policy enabled, defer setup, then revoke and grant approval.
+  Reopen the menu after a minute. Check the warning persists until approval.
+- Test both values of SleepDisabled with an old journal. Try a running old worker,
+  cancellation, a failed restore and a retry. Confirm Keep Current Setting never
+  clears another tool’s override. Check unrelated files survive removal.
+- Compare System Events and mainApp before and after a same-path upgrade and a move.
+  Deny Automation, retry, migrate, toggle and log in again. Count actual launches.
+- Trash a previous copy, replace the bundle in place, rename it and restore it from
+  Trash. Check the prompt appears only for the running copy moved to Trash.
+- Switch users while awake. A background restore must release only its own session.
+  Check a single failed policy read leaves the current override enabled, then
+  disconnect the owning client and verify a single restore.

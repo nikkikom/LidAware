@@ -5,23 +5,19 @@ permissions:
 jobs:
   release:
     if: github.ref_type == 'tag' && github.ref_protected && startsWith(github.ref, 'refs/tags/v')
-    runs-on: macos-latest
+    runs-on: ${{ vars.MACOS_27_RELEASE_RUNNER || 'macos-latest' }}
     environment: release
     permissions:
       contents: write
       id-token: write
       attestations: write
     steps:
-      - name: Require macOS 27 and Xcode 27 or later
-        run: |
-          test "$(sw_vers -productVersion | cut -d. -f1)" -ge 27
-          test "$(xcrun --show-sdk-version | cut -d. -f1)" -ge 27
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - name: Verify clean tag and run tests
         run: |
-          test "$(uname -m)" = arm64
+          ./scripts/check-toolchain.sh
           test -z "$(git status --porcelain)"
           test "$GITHUB_REF_NAME" = "v$(plutil -extract CFBundleShortVersionString raw Info.plist)"
           ./scripts/check-strings.sh

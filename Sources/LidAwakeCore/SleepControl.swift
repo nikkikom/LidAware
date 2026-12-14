@@ -10,7 +10,6 @@ public protocol SleepControlling {
 protocol PowerSettings {
     func read() throws -> Bool
     func currentState() throws -> Bool
-    func requireAutomaticControl() throws
     func write(_ awake: Bool) throws
 }
 
@@ -18,21 +17,17 @@ extension PowerSettings {
     func currentState() throws -> Bool { try read() }
 }
 
-enum ProbeConflict: Error { case externalOverride }
-
 final class PMSet: PowerSettings {
     let runner: CommandRunning
-    private let permissionCheck: () throws -> Void
     private let apply: (Bool) throws -> Void
     private let registryState: () throws -> Bool
     private let settleTimeout: TimeInterval
 
-    init(runner: CommandRunning, permissionCheck: @escaping () throws -> Void = {},
+    init(runner: CommandRunning,
          apply: ((Bool) throws -> Void)? = nil,
          registryState: @escaping () throws -> Bool = PMSet.registrySleepDisabled,
          settleTimeout: TimeInterval = 2) {
         self.runner = runner
-        self.permissionCheck = permissionCheck
         self.apply = apply ?? { awake in
             guard geteuid() == 0 else { throw ControlError.message("Sleep changes require the system service.") }
             _ = try runner.run("/usr/bin/pmset", ["-a", "disablesleep", awake ? "1" : "0"], timeout: 10)
@@ -42,7 +37,7 @@ final class PMSet: PowerSettings {
     }
 
     /// Two reads, two jobs. `read()` is the decision read: `pmset -g` is what every write is
-    /// checked against, and what setAwake, stop and the probe act on. macOS 27 stopped printing
+    /// checked against, and what setAwake and stop act on. macOS 27 stopped printing
     /// `SleepDisabled` there at all, so when the key is absent the value comes from IOPMrootDomain,
     /// which still carries it. Output that does mention the key but cannot be parsed stays an
     /// error — a failed read must never be reported as sleep enabled. `currentState()` is the
@@ -80,8 +75,6 @@ final class PMSet: PowerSettings {
         return matches[0][1] == "1"
     }
 
-    func requireAutomaticControl() throws { try permissionCheck() }
-
     /// configd hands the value to the kernel after `pmset` returns, so the registry can lag.
     /// Wait until it shows `awake`; with no registry value there is nothing to wait for.
     private func settle(_ awake: Bool) throws {
@@ -107,13 +100,14 @@ protocol RecoveryJournal {
 }
 
 /// Sole writer for a running app. Its journal is committed before any write that can leave
-/// sleep disabled (the permission probe and the enable), so even a crash during the
+/// sleep disabled, so even a crash during the
 /// command leaves a recoverable obligation.
 final class SleepSession: SleepControlling {
     private let settings: PowerSettings
     private let journal: RecoveryJournal
     private(set) var ownsOverride: Bool
     private var needsRecovery: Bool
+    private var pendingCancellation = false
 
     init(settings: PowerSettings, journal: RecoveryJournal) throws {
         self.settings = settings
@@ -123,6 +117,7 @@ final class SleepSession: SleepControlling {
     }
 
     func recover() throws {
+        try finishCancellation()
         if needsRecovery {
             try stop()
             needsRecovery = false
@@ -141,39 +136,34 @@ final class SleepSession: SleepControlling {
         // A pre-existing override belongs to someone else. Never probe or journal it.
         guard !current else { return }
         if !ownsOverride {
-            try journal.save(true)
-            ownsOverride = true
-            needsRecovery = true
+            // Persist first, but take ownership only immediately before our write.
+            // If another writer got there first, only undo our journal entry.
+            pendingCancellation = true
+            let external: Bool
             do {
-                guard try !settings.read() else {
-                    try journal.save(false)
-                    ownsOverride = false
-                    needsRecovery = false
-                    return
-                }
-                try settings.requireAutomaticControl()
-            } catch ProbeConflict.externalOverride {
-                try journal.save(false)
-                ownsOverride = false
-                needsRecovery = false
-                return
+                try journal.save(true)
+                external = try settings.read()
             } catch {
-                if (try? settings.read()) == false, (try? journal.save(false)) != nil {
-                    ownsOverride = false
-                    needsRecovery = false
-                }
+                try finishCancellation()
                 throw error
             }
-            guard try !settings.read() else {
-                throw ControlError.message("Sleep state changed during setup. Retrying recovery.")
-            }
+            if external { try finishCancellation(); return }
+            pendingCancellation = false
+            ownsOverride = true
         }
         needsRecovery = true
         try settings.write(true)
         needsRecovery = false
     }
 
+    private func finishCancellation() throws {
+        guard pendingCancellation else { return }
+        try journal.save(false)
+        pendingCancellation = false
+    }
+
     func stop() throws {
+        try finishCancellation()
         guard ownsOverride else { return }
         if try settings.read() { try settings.write(false) }
         try journal.save(false)

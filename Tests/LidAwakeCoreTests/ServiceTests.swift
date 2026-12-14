@@ -84,3 +84,97 @@ final class ServiceTests: XCTestCase {
         wait(for: [restored], timeout: 4)
     }
 }
+
+extension ServiceTests {
+    private func withChannel(_ power: FakePower, active: @escaping (uid_t) -> Bool = { _ in true },
+                             body: (ServiceClient, ServiceSession) throws -> Void) throws {
+        let session = try ServiceSession(SleepSession(settings: power, journal: MemoryJournal()))
+        let daemon = SleepDaemon(session: session, activeUser: active)
+        let listener = NSXPCListener.anonymous()
+        listener.delegate = daemon
+        listener.resume()
+        defer { listener.invalidate(); withExtendedLifetime(daemon) {} }
+        try body(ServiceClient(endpoint: listener.endpoint), session)
+    }
+
+    func testReadErrorKeepsXPCSessionAndOverride() throws {
+        let power = FakePower()
+        try withChannel(power) { client, _ in
+            try client.setAwake(true)
+            power.readError = ControlError.message("transient read")
+            XCTAssertThrowsError(try client.setAwake(true))
+            XCTAssertTrue(client.connected)
+            XCTAssertTrue(client.owned)
+            power.readError = nil
+            try client.setAwake(true)
+            XCTAssertEqual(power.writes, [true])
+            try client.stop()
+            XCTAssertEqual(power.writes, [true, false])
+        }
+    }
+
+    func testFailedQuitDoesNotInvalidateChannel() throws {
+        let power = FakePower()
+        try withChannel(power) { client, _ in
+            try client.setAwake(true)
+            power.writeError = ControlError.message("retry")
+            XCTAssertThrowsError(try client.stop())
+            XCTAssertTrue(client.connected)
+            XCTAssertTrue(client.owned)
+            power.writeError = nil
+            try client.stop()
+            XCTAssertFalse(power.awake)
+        }
+    }
+
+    func testBackgroundRestoreNeverReservesAnIdleSession() throws {
+        let power = FakePower()
+        try withChannel(power, active: { _ in false }) { client, session in
+            try client.setAwake(false)
+            let active = UUID()
+            _ = try session.execute(.enable, client: active)
+            XCTAssertThrowsError(try client.setAwake(false))
+            XCTAssertTrue(power.awake)
+            try session.disconnect(active)
+        }
+    }
+
+    func testConsoleChangeReleasesOnlyTheFormerOwner() throws {
+        let power = FakePower()
+        var foreground = true
+        try withChannel(power, active: { _ in foreground }) { client, session in
+            try client.setAwake(true)
+            foreground = false
+            try client.setAwake(false)
+            XCTAssertFalse(power.awake)
+            _ = try session.execute(.enable, client: UUID())
+            XCTAssertThrowsError(try client.setAwake(true))
+            XCTAssertTrue(power.awake)
+        }
+    }
+
+    func testTransportFailureAndLateResponseRemainDistinct() throws {
+        let failure = ServiceResponse()
+        failure.finish(.failure(ControlError.message("broken channel")))
+        failure.finish(.success((1, true, nil)))
+        XCTAssertThrowsError(try failure.wait(timeout: 0.1))
+        let timeout = ServiceResponse()
+        XCTAssertThrowsError(try timeout.wait(timeout: 0.01))
+        timeout.finish(.success((0, false, nil)))
+        let next = ServiceResponse()
+        next.finish(.success((-1, true, "read error")))
+        let result = try next.wait(timeout: 0.1)
+        XCTAssertEqual(result.2, "read error")
+        XCTAssertTrue(result.1)
+    }
+
+    func testDisconnectedRemoteProxyForgetsInvalidChannel() throws {
+        let listener = NSXPCListener.anonymous()
+        let client = ServiceClient(endpoint: listener.endpoint, timeout: 0.25)
+        listener.invalidate()
+        XCTAssertThrowsError(try client.isAwake())
+        XCTAssertFalse(client.connected)
+        XCTAssertThrowsError(try client.setAwake(true))
+        XCTAssertFalse(client.connected)
+    }
+}

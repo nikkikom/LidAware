@@ -2,6 +2,21 @@ import Foundation
 @testable import LidAwakeCore
 
 extension PrivilegeSetup {
+    var validatePersonalRule: String {
+        """
+        if [ -L \(shellString(path)) ] || { [ -e \(shellString(path)) ] && {
+            [ ! -f \(shellString(path)) ] || ! /usr/bin/printf '%s' \(shellString(rule)) | /usr/bin/cmp -s - \(shellString(path))
+        }; }; then
+            echo "Unexpected personal sleep rule. Ask an administrator to review it." >&2
+            exit 1
+        fi
+        """
+    }
+
+    @discardableResult
+    func uninstall() throws -> Bool { try !removeRecognizedRules().isEmpty }
+
+
     // A readable exact rule detects old installations and rules for another account.
     // Every actual write still uses sudo -n -k and checks its result and live state.
     public var isInstalled: Bool {
@@ -60,33 +75,4 @@ extension PrivilegeSetup {
         /usr/bin/install -m 0444 -o root -g wheel "$work/rule" \(shellString(path))
         """
     }
-}
-
-// Simulate the legacy sudo transport with recording runners only.
-extension PMSet {
-    convenience init(runner: RecordingRunner, setup: PrivilegeSetup,
-                     registryState: @escaping () throws -> Bool = PMSet.registrySleepDisabled,
-                     settleTimeout: TimeInterval = 2) {
-        self.init(runner: runner, permissionCheck: {
-            guard setup.isInstalled else { throw ControlError.message("Missing rule") }
-        }, apply: { awake in
-            _ = try runner.run("/usr/bin/sudo", ["-n", "-k", "/usr/bin/pmset", "-a", "disablesleep", awake ? "1" : "0"], timeout: 10)
-        }, registryState: registryState, settleTimeout: settleTimeout)
-    }
-    /// Never test permissions against an existing external override.
-    func probeRule() throws {
-        guard try !read() else { throw ProbeConflict.externalOverride }
-        try sudoWrite(false)
-        do { try sudoWrite(true) } catch {
-            _ = try? sudoWrite(false)
-            throw error
-        }
-        try write(false)
-    }
-
-    private func sudoWrite(_ awake: Bool) throws {
-        // -k ignores cached admin authentication; recovery must work without it.
-        _ = try runner.run("/usr/bin/sudo", ["-n", "-k", "/usr/bin/pmset", "-a", "disablesleep", awake ? "1" : "0"], timeout: 10)
-    }
-
 }

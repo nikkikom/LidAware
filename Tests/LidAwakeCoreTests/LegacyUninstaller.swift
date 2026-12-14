@@ -30,7 +30,7 @@ public final class Uninstaller {
     /// its own failure shows in the menu's sleep status, not in place of the uninstall result.
     /// Returns true when the legacy rule was left in place because it is not this account's.
     @discardableResult
-    public func run(requireSession: () throws -> Void, verifyRestored: Bool,
+    public func run(requireSession: () throws -> Void,
                     allowRuleOnly: (Error) -> Bool = { _ in false },
                     stopSleep: () throws -> Void, resumeSleep: () throws -> Void, removeSettings: () -> Void) throws -> Bool {
         try requireSession()
@@ -49,7 +49,7 @@ public final class Uninstaller {
             let failure = nothingRemoved(error)
             guard allowRuleOnly(error) else { throw failure }
             try stopSleep()
-            _ = try rules.uninstall(verifyRestored: verifyRestored)
+            _ = try rules.uninstall()
             throw Failure.incomplete(remaining: ["Launch at Login", dataDirectory.path], error)
         }
         do { try stopSleep() } catch {
@@ -58,7 +58,7 @@ public final class Uninstaller {
         }
         let before = rules.remainingRules
         let keptLegacyRule: Bool
-        do { keptLegacyRule = try rules.uninstall(verifyRestored: verifyRestored) } catch {
+        do { keptLegacyRule = try rules.uninstall() } catch {
             try? resumeSleep()
             let after = rules.remainingRules
             if after == before { throw nothingRemoved(error) }

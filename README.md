@@ -71,9 +71,17 @@ Login are independent. If the service is disabled, enable it again before using 
 **Upgrade.** No new sudoers entries are created. If the menu shows Remove Legacy Sleep
 Rules, approve the new service first, then choose that command. The one-time migration
 requests administrator approval for matching rules only. Unknown rules are retained.
-If the old user journal still records an outstanding restore, use the old version to
-restore sleep and quit before upgrading. Check for duplicate legacy login items in
-System Settings. The new login switch only manages the SMAppService registration.
+If a previous version left a pending restore, choose Resolve Previous Sleep Setting.
+Quit the old worker first. When sleep is already enabled, the app clears the journal
+after checking the setting. Otherwise, choose Restore Sleep (administrator approval)
+or Keep Current Setting if another tool needs it. Cancel leaves recovery pending.
+The saved policy resumes after resolution. A warning stays visible while an enabled
+policy is waiting for service approval.
+
+On upgrades, use Check Previous Login Item before changing Launch at Login.
+Allow access to System Events to check the current app path and confirm migration.
+If you moved the app or denied access, inspect Login Items & Extensions manually
+and remove any obsolete entry before confirming the manual check.
 
 **Recovery.** The daemon journals its own changes under /private/var/db/local.lidawake.
 It attempts restoration on XPC disconnect and on startup, including at boot when approved

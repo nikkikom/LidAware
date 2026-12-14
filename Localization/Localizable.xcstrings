@@ -289,22 +289,6 @@
         }
       }
     },
-    "LidAwake was uninstalled. Left /etc/sudoers.d/lidawake in place because it belongs to another account or has content LidAwake does not recognize.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "LidAwake was uninstalled. Left /etc/sudoers.d/lidawake in place because it belongs to another account or has content LidAwake does not recognize."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "LidAwake удалён. Файл /etc/sudoers.d/lidawake оставлен на месте: он принадлежит другой учётной записи или содержит то, что LidAwake не распознаёт."
-          }
-        }
-      }
-    },
     "No releases available yet": {
       "localizations": {
         "en": {
@@ -609,22 +593,6 @@
         }
       }
     },
-    "Uninstall was canceled. Nothing was removed.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Uninstall was canceled. Nothing was removed."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Удаление отменено. Ничего не было удалено."
-          }
-        }
-      }
-    },
     "Unknown error": {
       "localizations": {
         "en": {
@@ -737,22 +705,6 @@
         }
       }
     },
-    "Quit the old LidAwake and restore its sleep setting before upgrading.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Quit the old LidAwake and restore its sleep setting before upgrading."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Закройте предыдущую версию LidAwake и восстановите сон перед обновлением."
-          }
-        }
-      }
-    },
     "Remove Legacy Sleep Rules…": {
       "localizations": {
         "en": {
@@ -817,22 +769,6 @@
         }
       }
     },
-    "An unknown or different account’s rule was left untouched.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "An unknown or different account’s rule was left untouched."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Неизвестное правило или правило другой учётной записи оставлено без изменений."
-          }
-        }
-      }
-    },
     "Restore sleep and unregister the system service? Settings, login registration and recognized legacy rules will also be removed. Other copies will stay on disk.": {
       "localizations": {
         "en": {
@@ -861,6 +797,294 @@
           "stringUnit": {
             "state": "translated",
             "value": "Восстановить сон, отключить системную службу и автозапуск, удалить настройки и известные старые правила, затем переместить LidAwake в Корзину. Это затронет всех пользователей службы."
+          }
+        }
+      }
+    },
+    "Resolve the old sleep setting before applying the saved policy.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resolve the old sleep setting before applying the saved policy."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перед применением сохранённых настроек разберитесь с прежней настройкой сна."
+          }
+        }
+      }
+    },
+    "Resolve Previous Sleep Setting…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resolve Previous Sleep Setting…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверить прежнюю настройку сна…"
+          }
+        }
+      }
+    },
+    "Sleep is disabled and there is a pending recovery from an older version. If another app needs this setting, keep it. Restoring sleep requires administrator approval. Your saved policy will resume afterwards.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sleep is disabled and there is a pending recovery from an older version. If another app needs this setting, keep it. Restoring sleep requires administrator approval. Your saved policy will resume afterwards."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сон отключён, и осталась запись о незавершённом восстановлении из старой версии. Если другая программа отключила сон, сохраните текущую настройку. Для восстановления нужен пароль администратора. Затем снова начнут действовать сохранённые настройки."
+          }
+        }
+      }
+    },
+    "Restore Sleep": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore Sleep"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Восстановить сон"
+          }
+        }
+      }
+    },
+    "Keep Current Setting": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep Current Setting"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Оставить как есть"
+          }
+        }
+      }
+    },
+    "Check the old LidAwake entry manually in Login Items & Extensions.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check the old LidAwake entry manually in Login Items & Extensions."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверьте старую запись LidAwake вручную в разделе «Объекты входа и расширения»."
+          }
+        }
+      }
+    },
+    "Previous sleep setting unresolved": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previous sleep setting unresolved"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверьте прежнюю настройку сна"
+          }
+        }
+      }
+    },
+    "Sleep service missing. Reinstall LidAwake in Applications.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sleep service missing. Reinstall LidAwake in Applications."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Служба не найдена. Переустановите LidAwake в папку «Программы»."
+          }
+        }
+      }
+    },
+    "Sleep policy paused. Enable the system service.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sleep policy paused. Enable the system service."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Настройки сна не применяются. Включите системную службу."
+          }
+        }
+      }
+    },
+    "Check Previous Login Item…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check Previous Login Item…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверить прежний автозапуск…"
+          }
+        }
+      }
+    },
+    "Check System Events for an older login item at this app’s path. If you moved LidAwake or denied access, check other paths in Login Items & Extensions first.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check System Events for an older login item at this app’s path. If you moved LidAwake or denied access, check other paths in Login Items & Extensions first."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверить через System Events, осталась ли запись автозапуска по текущему пути приложения. Если вы переместили LidAwake или запретили доступ, сначала проверьте другие пути в разделе «Объекты входа и расширения»."
+          }
+        }
+      }
+    },
+    "Check Login Item": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check Login Item"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверить автозапуск"
+          }
+        }
+      }
+    },
+    "Already Checked Manually": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Already Checked Manually"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Уже проверено вручную"
+          }
+        }
+      }
+    },
+    "Move the old login item to SMAppService?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move the old login item to SMAppService?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перенести прежний автозапуск в SMAppService?"
+          }
+        }
+      }
+    },
+    "Only the entry at this app’s exact path will be replaced. Other login items will stay unchanged.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only the entry at this app’s exact path will be replaced. Other login items will stay unchanged."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Будет заменена только запись с точным путём к этой копии приложения. Остальные записи останутся без изменений."
+          }
+        }
+      }
+    },
+    "Migrate Login Item": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Migrate Login Item"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перенести автозапуск"
+          }
+        }
+      }
+    },
+    "Left unchanged": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Left unchanged"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Оставлено без изменений"
+          }
+        }
+      }
+    },
+    "Uninstall was canceled. Check the remaining settings before retrying.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uninstall was canceled. Check the remaining settings before retrying."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удаление отменено. Перед повторной попыткой проверьте оставшиеся настройки."
           }
         }
       }

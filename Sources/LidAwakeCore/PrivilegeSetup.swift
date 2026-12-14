@@ -26,75 +26,73 @@ public final class PrivilegeSetup {
 
     /// This account's and the legacy rule files that still exist, symbolic links included.
     public var remainingRules: [String] {
-        [path, legacyPath].filter { (try? FileManager.default.attributesOfItem(atPath: $0)) != nil }
+        (try? checkedRules()) ?? [path, legacyPath]
     }
 
-    /// The worker restores its override before this call and keeps the session lock.
-    @discardableResult
-    public func uninstall(verifyRestored: Bool = false) throws -> Bool {
-        let output = try runner.run(
-            "do shell script \(appleScriptString(removalScript(verifyRestored: verifyRestored)))\(promptClause(uninstallPrompt)) with administrator privileges")
-        let keptLegacy = output.trimmingCharacters(in: .whitespacesAndNewlines) == "kept-legacy"
-        let remaining = remainingRules.filter { !(keptLegacy && $0 == legacyPath) }
-        guard remaining.isEmpty else {
-            throw ControlError.message("Sleep rules were not removed: " + remaining.joined(separator: ", "))
+    public func checkedRules() throws -> [String] {
+        try [path, legacyPath].filter { file in
+            var info = stat()
+            if lstat(file, &info) == 0 { return true }
+            if errno == ENOENT { return false }
+            throw ControlError.message("Cannot inspect " + file)
         }
-        return keptLegacy
+    }
+
+    /// Unknown regular files are preserved. I/O errors or unsafe types abort cleanup.
+    public func removeRecognizedRules() throws -> [String] {
+        let output = try runner.run(
+            "do shell script \(appleScriptString(uninstallationScript))\(promptClause(uninstallPrompt)) with administrator privileges")
+        let flags = Set(output.split(whereSeparator: { $0.isWhitespace }).map(String.init))
+        let kept = [("kept-personal", path), ("kept-legacy", legacyPath)].compactMap { flag, file in
+            flags.contains(flag) ? file : nil
+        }
+        let unexpected = try checkedRules().filter { !kept.contains($0) }
+        guard unexpected.isEmpty else {
+            throw ControlError.message("Sleep rules were not removed: " + unexpected.joined(separator: ", "))
+        }
+        return kept
     }
 
     func promptClause(_ prompt: String?) -> String {
         prompt.map { " with prompt \(appleScriptString($0))" } ?? ""
     }
 
-    var validatePersonalRule: String {
-        """
-        if [ -L \(shellString(path)) ] || { [ -e \(shellString(path)) ] && {
-            [ ! -f \(shellString(path)) ] || ! /usr/bin/printf '%s' \(shellString(rule)) | /usr/bin/cmp -s - \(shellString(path))
-        }; }; then
-            echo "Unexpected personal sleep rule. Ask an administrator to review it." >&2
-            exit 1
-        fi
-        """
-    }
-
-    var uninstallationScript: String { removalScript(verifyRestored: false) }
-
-    func removalScript(verifyRestored: Bool) -> String {
+    var uninstallationScript: String {
         """
         set -eu
-        \(validatePersonalRule)
         for rule in \(shellString(path)) \(shellString(legacyPath)); do
             if [ -L "$rule" ] || { [ -e "$rule" ] && [ ! -f "$rule" ]; }; then
                 echo "Refusing to remove $rule: it is not a regular file." >&2
                 exit 1
             fi
         done
+        personal=remove
+        if [ -e \(shellString(path)) ]; then
+            /usr/bin/printf '%s' \(shellString(rule)) | /usr/bin/cmp -s - \(shellString(path)) || {
+                result=$?
+                [ "$result" = 1 ] || exit "$result"
+                personal=keep
+            }
+        fi
         legacy=
         if [ -e \(shellString(legacyPath)) ]; then
             legacy=keep
-            if [ "$(/usr/bin/awk 'END { print NR }' \(shellString(legacyPath)))" = 1 ] \\
-                && { /usr/bin/grep -Eq \(shellString(Self.oldPattern)) \(shellString(legacyPath)) \\
-                     || /usr/bin/grep -Eq \(shellString(Self.newPattern)) \(shellString(legacyPath)); } \\
-                && [ "$(/usr/bin/awk '{ print $1 }' \(shellString(legacyPath)))" = \(shellString(NSUserName())) ]; then
-                legacy=remove
+            lines=$(/usr/bin/awk 'END { print NR }' \(shellString(legacyPath)))
+            if [ "$lines" = 1 ]; then
+                account=$(/usr/bin/awk '{ print $1 }' \(shellString(legacyPath)))
+                if /usr/bin/grep -Eq -e \(shellString(Self.oldPattern)) -e \(shellString(Self.newPattern)) \(shellString(legacyPath)); then
+                    if [ "$account" = \(shellString(NSUserName())) ]; then legacy=remove; fi
+                else
+                    result=$?
+                    [ "$result" = 1 ] || exit "$result"
+                fi
             fi
         fi
-        if \(verifyRestored ? "true" : "false"); then
-        sleep_disabled=
-        if status=$(/usr/bin/pmset -g); then
-            if printf '%s\n' "$status" | /usr/bin/grep -Eq '^[[:space:]]*SleepDisabled([[:space:]]|$)'; then
-                sleep_disabled=$(printf '%s\n' "$status" | /usr/bin/awk '$1 == "SleepDisabled" { n++; v = NF == 2 ? $2 : "invalid" } END { if (n == 1) print v }')
-            else
-                # macOS 27 leaves the line out of pmset; IOPMrootDomain still has it (Yes/No).
-                sleep_disabled=$(/usr/sbin/ioreg -r -c IOPMrootDomain -d 1 | /usr/bin/awk '$2 == "=" && $1 ~ /^"SleepDisabled"$/ { print ($3 == "No") ? 0 : ($3 == "Yes") ? 1 : "" }')
-            fi
+        if [ "$personal" = keep ]; then
+            echo kept-personal
+        else
+            /bin/rm -f \(shellString(path))
         fi
-        if [ "$sleep_disabled" != 0 ]; then
-            echo 'Sleep could not be restored; the sleep rules were kept.' >&2
-            exit 1
-        fi
-        fi
-        /bin/rm -f \(shellString(path))
         if [ "$legacy" = remove ]; then
             /bin/rm -f \(shellString(legacyPath))
         elif [ "$legacy" = keep ]; then
